@@ -99,6 +99,11 @@ public class VectorChunk {
      * 章节层级路径，如 ["第3章", "3.2 销售分析"]
      * 由 BlockAwareChunker 通过 HeadingHandler 累积注入
      * 检索时拼接进 user message，让 LLM 知道命中段落属于哪个章节
+     * 设计优点：
+     *  1. 语义增强，让大模型知道当前chunk在全文的位置；
+     *  2. 支持结构化检索：用户问到第几章第几节；
+     *  3.结果UI展示友好；告诉用户当前
+     *  4.
      */
     @Builder.Default
     private List<String> outlinePath = new ArrayList<>();

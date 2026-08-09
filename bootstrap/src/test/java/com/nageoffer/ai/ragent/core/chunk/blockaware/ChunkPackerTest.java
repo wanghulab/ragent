@@ -66,7 +66,7 @@ class ChunkPackerTest {
 
         boolean found = false;
         for (VectorChunk c : packed) {
-            if (c.getEmbeddingText() != null && c.getEmbeddingText().contains("架构图")) {
+            if (c.getEmbeddingText() != null && c.getEmbeddingText().contains("项目总结")) {
                 found = true;
                 assertTrue(!c.getEmbeddingText().contains("http://img.example.com"),
                         "embeddingText 不应退化为携带 URL 噪声的原文");
