@@ -35,6 +35,7 @@ import com.nageoffer.ai.ragent.rag.service.ConversationGroupService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.logging.log4j.util.Strings;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -54,6 +55,7 @@ public class ChatQueueLimiter {
     private static final String RESPONSE_TYPE = "response";
 
     private final FairDistributedRateLimiter chatRateLimiter;
+    @Qualifier("chatEntryExecutor")
     private final Executor chatEntryExecutor;
     private final RAGRateLimitProperties rateLimitProperties;
     private final ConversationMemoryService memoryService;

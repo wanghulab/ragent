@@ -27,6 +27,7 @@ import com.nageoffer.ai.ragent.rag.core.retrieval.postprocessor.SearchResultPost
 import com.nageoffer.ai.ragent.rag.dto.SubQuestionIntent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.Comparator;
@@ -51,6 +52,7 @@ public class MultiChannelRetrievalEngine {
 
     private final List<SearchChannel> searchChannels;
     private final List<SearchResultPostProcessor> postProcessors;
+    @Qualifier("ragRetrievalExecutor")
     private final Executor ragRetrievalExecutor;
 
     /**
