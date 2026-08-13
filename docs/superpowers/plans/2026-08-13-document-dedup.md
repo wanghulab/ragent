@@ -960,11 +960,12 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
  * <p>需要真实 PG + pgvector（Testcontainers 或远程 dev DB）。
  * 启用条件：环境变量 RAGENT_TEST_PG_URL 指向可用的 PG。
  *
- * <p>四个场景：
+ * <p>五个场景：
  * 1. 文档一字未改重新分块 → 0 insert / 0 delete / 0 update
  * 2. 修改中间一段 → 仅该 chunk 走 insert，其余复用
  * 3. 完全不同文档 → 退化为全删全插（语义等价）
  * 4. chunk_index 漂移 → 复用 chunk 的 PG/向量库 metadata 都更新
+ * 5. 同 doc 内 hash 重复（两个章节相同段落）→ 修改其中一个不影响另一个
  */
 @EnabledIfEnvironmentVariable(named = "RAGENT_TEST_PG_URL", matches = ".*")
 class ChunkIncrementalPersistTest {
@@ -1008,6 +1009,34 @@ class ChunkIncrementalPersistTest {
         //    - X.id 是新 id，走 insert + embed
         //    - 向量库 metadata 与 PG 一致
     }
+
+    @Test
+    void sameDocDuplicateHash_modifyingOneDoesNotAffectOther() {
+        // 关键场景：同 doc 内不同章节有相同 chunk（hash 重复）
+        // 1. 准备：doc 已有 chunks [X@0(id=A), X@1(id=B)] —— 两个 chunk 内容相同、id 不同
+        // 2. 调用 persistChunksIncrementally(doc, [X'@0, X@1])
+        //    用户修改了第一个章节的 X → X'
+        // 3. 断言（Multimap + FIFO 行为）：
+        //    - i=0 hash(X') 未命中 → 新增 id=C（X' 内容）
+        //    - i=1 hash(X) 命中 → FIFO pop id=A 复用
+        //    - reuseIds={A}, toDeleteIds={B}
+        //    - PG 最终：{id=A(hash=X, idx=1), id=C(hash=X', idx=0)} —— 内容集合 {X', X} 正确
+        //    - chunk_id 可能"对调"：原章节1对应 id=A，现对应 id=C；原章节2对应 id=B（已删），现对应 id=A
+        //    - 但语义结果（内容+位置+向量）正确，RAG 检索无影响
+        //    - 文档 chunkCount = 2
+    }
+
+    @Test
+    void sameDocDuplicateHash_bothUnchanged_bothReused() {
+        // 同 doc 内 hash 重复、两个都未改 → 两个都被复用，无丢失
+        // 1. 准备：doc 已有 chunks [X@0(id=A), X@1(id=B)]
+        // 2. 调用 persistChunksIncrementally(doc, [X@0, X@1])
+        // 3. 断言：
+        //    - i=0 pop id=A 复用，i=1 pop id=B 复用
+        //    - reuseIds={A,B}, toDeleteIds=∅
+        //    - 无 insert、无 embed、无 delete
+        //    - PG chunk 数仍为 2
+    }
 }
 ```
 
@@ -1024,43 +1053,51 @@ Expected: FAIL（`persistChunksIncrementally` 方法不存在）或 SKIP（环�
 
 ```java
 /**
- * chunk 增量持久化（hash 集合 diff + 复用 vector + 硬删除）。
+ * chunk 增量持久化（hash 集合 diff + Multimap FIFO 复用 + 硬删除）。
  *
  * <p>替换 {@link #persistChunksAndVectorsAtomically} 作为默认路径。
  * 语义：
  * <ul>
- *   <li>未变 chunk（hash 命中）→ 复用旧 id，PG update chunk_index，向量库 update metadata</li>
+ *   <li>未变 chunk（hash 命中）→ FIFO 队列 pop 一个复用旧 id，PG update chunk_index，向量库 update metadata</li>
  *   <li>新增 chunk（hash 不命中）→ 新 id + 新 embedding</li>
  *   <li>删除 chunk（旧集合减新集合）→ 硬删除 PG + 向量库</li>
+ *   <li>同 doc 内 hash 重复 → Multimap 队列保留所有同 hash 旧 chunk，新 chunk 按出现顺序 pop 复用</li>
  * </ul>
+ *
+ * <p>doc-scoped：仅处理当前 docId 的 chunks，跨文档 hash 重复天然隔离。
  *
  * @return 最终 chunk 总数
  */
 private int persistChunksIncrementally(String collectionName, String docId, List<VectorChunk> chunkResults) {
     return transactionOperations.execute(status -> {
-        // 1. 加载旧 chunks，按 content_hash 索引
+        // 1. 加载旧 chunks（仅当前 doc），按 content_hash 索引为 FIFO 队列
         List<KnowledgeChunkDO> oldChunks = knowledgeChunkService.listByDocId(docId);
-        Map<String, KnowledgeChunkDO> oldByHash = oldChunks.stream()
-                .collect(Collectors.toMap(
-                        KnowledgeChunkDO::getContentHash,
-                        KnowledgeChunkDO.class::cast,
-                        (a, b) -> a));  // hash 冲突保第一个（理论不该发生）
+        Map<String, ArrayDeque<KnowledgeChunkDO>> oldByHash = new HashMap<>();
+        for (KnowledgeChunkDO old : oldChunks) {
+            oldByHash.computeIfAbsent(old.getContentHash(), k -> new ArrayDeque<>()).addLast(old);
+        }
         Set<String> oldIds = oldChunks.stream().map(KnowledgeChunkDO::getId).collect(Collectors.toSet());
 
-        // 2. 分类
-        Map<String, KnowledgeChunkDO> reuseMap = new HashMap<>();   // hash → oldChunk
-        List<VectorChunk> toEmbed = new ArrayList<>();              // 仅新增的需要 embed
-        Map<Integer, String> indexToHash = new HashMap<>();         // 新 chunkIndex → hash，用于复用与 metadata update
+        // 2. 分类：复用 / 新增
+        //    reuseMap 用 oldChunkId 作 key（而非 hash），避免同 doc 内多个相同 hash chunk 互相覆盖
+        Map<String, KnowledgeChunkDO> reuseMap = new HashMap<>();   // oldChunkId → oldChunk
+        Map<Integer, String> indexToOldId = new HashMap<>();        // 新 chunkIndex → 复用的 oldId
+        Map<Integer, String> indexToHash = new HashMap<>();         // 新 chunkIndex → hash
+        List<VectorChunk> toEmbed = new ArrayList<>();              // 仅新增的需要算 embedding
 
         for (int i = 0; i < chunkResults.size(); i++) {
             VectorChunk vc = chunkResults.get(i);
             String hash = ContentHashUtils.sha256Hex(vc.getContent());
             indexToHash.put(i, hash);
-            KnowledgeChunkDO old = oldByHash.get(hash);
-            if (old != null) {
-                reuseMap.put(hash, old);
+
+            ArrayDeque<KnowledgeChunkDO> candidates = oldByHash.get(hash);
+            if (candidates != null && !candidates.isEmpty()) {
+                // FIFO：按出现顺序 pop 一个复用（同 hash 多个旧 chunk 时不会丢内容）
+                KnowledgeChunkDO reused = candidates.pollFirst();
+                reuseMap.put(reused.getId(), reused);
+                indexToOldId.put(i, reused.getId());
             } else {
-                // 新 chunk：分配 id（如果 pipeline 模式已分配则保留）
+                // 新增：分配 id（如果 pipeline 模式已分配则保留）
                 if (StrUtil.isBlank(vc.getChunkId())) {
                     vc.setChunkId(cn.hutool.core.util.IdUtil.getSnowflakeNextIdStr());
                 }
@@ -1068,9 +1105,9 @@ private int persistChunksIncrementally(String collectionName, String docId, List
             }
         }
 
-        // 3. 计算待删除
-        Set<String> reuseIds = reuseMap.values().stream()
-                .map(KnowledgeChunkDO::getId).collect(Collectors.toSet());
+        // 3. 待删除 = 旧 ids − 被 pop 复用的 ids
+        //    队列里未被 pop 的旧 chunk（同 hash 多余的）也在此被清除
+        Set<String> reuseIds = reuseMap.keySet();
         List<String> toDeleteIds = oldIds.stream()
                 .filter(id -> !reuseIds.contains(id))
                 .collect(Collectors.toList());
@@ -1100,12 +1137,13 @@ private int persistChunksIncrementally(String collectionName, String docId, List
             vectorStoreService.indexChunks(collectionName, toEmbed);
         }
 
-        // 5c. 更新 metadata（复用 chunk 的 chunk_index 若漂移）
+        // 5c. 更新 metadata（复用 chunk 的 chunk_index 若漂移则更新）
         List<KnowledgeChunkDO> toUpdateMeta = new ArrayList<>();
         for (int i = 0; i < chunkResults.size(); i++) {
-            String hash = indexToHash.get(i);
-            KnowledgeChunkDO reused = reuseMap.get(hash);
-            if (reused != null && !Integer.valueOf(i).equals(reused.getChunkIndex())) {
+            String oldId = indexToOldId.get(i);
+            if (oldId == null) continue;  // 新增 chunk 跳过
+            KnowledgeChunkDO reused = reuseMap.get(oldId);
+            if (!Integer.valueOf(i).equals(reused.getChunkIndex())) {
                 reused.setChunkIndex(i);
                 toUpdateMeta.add(reused);
             }
@@ -1128,6 +1166,7 @@ private int persistChunksIncrementally(String collectionName, String docId, List
 
 补充 import（如果缺失）：
 ```java
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
