@@ -17,8 +17,8 @@
 
 package com.nageoffer.ai.ragent.rag.core.retrieval.postprocessor;
 
-import cn.hutool.crypto.digest.DigestUtil;
 import com.nageoffer.ai.ragent.framework.convention.RetrievedChunk;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.rag.core.retrieval.channel.SearchChannelResult;
 import com.nageoffer.ai.ragent.rag.core.retrieval.channel.SearchContext;
 import lombok.extern.slf4j.Slf4j;
@@ -79,6 +79,6 @@ public class DeduplicationPostProcessor implements SearchResultPostProcessor {
         // 碰撞会把内容不同的 Chunk 误判为重复并静默丢弃，这里改用 SHA-256 内容摘要
         return chunk.getId() != null
                 ? chunk.getId()
-                : DigestUtil.sha256Hex(chunk.getText() == null ? "" : chunk.getText());
+                : ContentHashUtils.sha256Hex(chunk.getText() == null ? "" : chunk.getText());
     }
 }

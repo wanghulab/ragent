@@ -19,6 +19,7 @@ package com.nageoffer.ai.ragent.knowledge.handler;
 
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.framework.exception.ServiceException;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.ingestion.util.HttpClientHelper;
 import com.nageoffer.ai.ragent.rag.dto.StoredFileDTO;
 import com.nageoffer.ai.ragent.rag.service.FileStorageService;
@@ -194,25 +195,13 @@ public class RemoteFileFetcher {
                     digest.update(buffer, 0, len);
                 }
             }
-            return new CopyResult(total, hexEncode(digest.digest()));
+            return new CopyResult(total, ContentHashUtils.toHexString(digest.digest()));
         } catch (NoSuchAlgorithmException e) {
             throw new ServiceException("SHA-256 算法不可用");
         }
     }
 
     private record CopyResult(long size, String sha256Hex) {
-    }
-
-    private static String hexEncode(byte[] hash) {
-        StringBuilder hex = new StringBuilder(hash.length * 2);
-        for (byte b : hash) {
-            String value = Integer.toHexString(0xff & b);
-            if (value.length() == 1) {
-                hex.append('0');
-            }
-            hex.append(value);
-        }
-        return hex.toString();
     }
 
     private void deleteTempFileQuietly(Path tempFile) {
