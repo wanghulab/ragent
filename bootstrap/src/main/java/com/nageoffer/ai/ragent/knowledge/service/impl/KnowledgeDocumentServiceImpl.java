@@ -46,6 +46,7 @@ import com.nageoffer.ai.ragent.core.parser.model.ParsedDocument;
 import com.nageoffer.ai.ragent.framework.context.UserContext;
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.framework.mq.producer.MessageQueueProducer;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.ingestion.dao.entity.IngestionPipelineDO;
 import com.nageoffer.ai.ragent.ingestion.dao.mapper.IngestionPipelineMapper;
 import com.nageoffer.ai.ragent.ingestion.domain.context.IngestionContext;
@@ -86,6 +87,7 @@ import com.nageoffer.ai.ragent.rag.service.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
@@ -147,6 +149,25 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
         SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
         validateSourceAndSchedule(sourceType, requestParam);
+
+        // document_hash 计算与去重拦截（仅 FILE 类型；URL 内容可能变化，不去重）
+        String documentHash = null;
+        if (SourceType.FILE == sourceType && file != null && !file.isEmpty()) {
+            try {
+                documentHash = ContentHashUtils.sha256Hex(file.getBytes());
+            } catch (java.io.IOException e) {
+                throw new ClientException("计算文件指纹失败：" + e.getMessage());
+            }
+            KnowledgeDocumentDO existing = documentMapper.selectByKbAndHash(kbId, documentHash);
+            if (existing != null) {
+                log.info("上传去重命中 - kbId:{}, hash:{}, existingDocId:{}", kbId, documentHash, existing.getId());
+                KnowledgeDocumentVO vo = BeanUtil.toBean(existing, KnowledgeDocumentVO.class);
+                vo.setDeduplicated(true);
+                vo.setDeduplicatedFromDocId(existing.getId());
+                return vo;
+            }
+        }
+
         StoredFileDTO stored = resolveStoredFile(kbDO.getCollectionName(), sourceType, requestParam.getSourceLocation(), file);
         // 前置拦截：与分块阶段同一套 MIME 路由，无解析器的类型直接拒绝，不落库不发 MQ
         if (parserSelector.selectByMimeType(stored.getMimeType()) == null) {
@@ -163,6 +184,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .fileUrl(stored.getUrl())
                 .fileType(stored.getDetectedType())
                 .fileSize(stored.getSize())
+                .documentHash(documentHash)
                 .status(DocumentStatus.PENDING.getCode())
                 .sourceType(sourceType.getValue())
                 .sourceLocation(SourceType.URL == sourceType ? StrUtil.trimToNull(requestParam.getSourceLocation()) : null)
@@ -175,7 +197,19 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .createdBy(UserContext.getUsername())
                 .updatedBy(UserContext.getUsername())
                 .build();
-        documentMapper.insert(documentDO);
+        // 并发冲突兜底：唯一索引 uk_kb_doc_hash 拦截同时上传的同内容文件
+        try {
+            documentMapper.insert(documentDO);
+        } catch (DuplicateKeyException e) {
+            log.info("上传并发去重命中 - kbId:{}, hash:{}", kbId, documentHash);
+            fileStorageService.deleteByUrl(stored.getUrl());
+            KnowledgeDocumentDO racer = documentMapper.selectByKbAndHash(kbId, documentHash);
+            Assert.notNull(racer, () -> new ClientException("文件已被并发上传但无法定位已存在记录"));
+            KnowledgeDocumentVO vo = BeanUtil.toBean(racer, KnowledgeDocumentVO.class);
+            vo.setDeduplicated(true);
+            vo.setDeduplicatedFromDocId(racer.getId());
+            return vo;
+        }
         bizChangeLogContext.put(String.valueOf(documentDO.getId()), null, documentDO);
         bizChangeLogContext.putName(documentDO.getDocName());
 
