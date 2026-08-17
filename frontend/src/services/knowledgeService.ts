@@ -34,6 +34,10 @@ export interface KnowledgeDocument {
   createTime?: string | null;
   updateTime?: string | null;
   chunksEdited?: boolean | null;
+  /** true 表示本次上传因内容 hash 命中被跳过（文件已存在） */
+  deduplicated?: boolean;
+  /** deduplicated=true 时指向已存在文档的 id */
+  deduplicatedFromDocId?: string | null;
 }
 
 export interface KnowledgeChunk {

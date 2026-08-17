@@ -857,7 +857,12 @@ export function KnowledgeDocumentsPage() {
         onOpenChange={setUploadOpen}
         onSubmit={async (payload) => {
           if (!kbId) return;
-          await uploadDocument(kbId, payload);
+          const result = await uploadDocument(kbId, payload);
+          if (result.deduplicated) {
+            // 内容 hash 命中已存在文档，静默跳过：不刷新列表（无新增数据）
+            toast.info(`文件已存在，已跳过${result.deduplicatedFromDocId ? `（文档ID: ${result.deduplicatedFromDocId}）` : ""}`);
+            return;
+          }
           toast.success("上传成功");
           setUploadOpen(false);
           setCurrent(1);
