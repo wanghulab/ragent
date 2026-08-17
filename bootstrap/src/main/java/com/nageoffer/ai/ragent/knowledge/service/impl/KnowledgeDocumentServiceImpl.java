@@ -46,6 +46,7 @@ import com.nageoffer.ai.ragent.core.parser.model.ParsedDocument;
 import com.nageoffer.ai.ragent.framework.context.UserContext;
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.framework.mq.producer.MessageQueueProducer;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.ingestion.dao.entity.IngestionPipelineDO;
 import com.nageoffer.ai.ragent.ingestion.dao.mapper.IngestionPipelineMapper;
 import com.nageoffer.ai.ragent.ingestion.domain.context.IngestionContext;
@@ -86,6 +87,7 @@ import com.nageoffer.ai.ragent.rag.service.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
@@ -93,6 +95,8 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -147,6 +151,25 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
         SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
         validateSourceAndSchedule(sourceType, requestParam);
+
+        // document_hash 计算与去重拦截（仅 FILE 类型；URL 内容可能变化，不去重）
+        String documentHash = null;
+        if (SourceType.FILE == sourceType && file != null && !file.isEmpty()) {
+            try {
+                documentHash = ContentHashUtils.sha256Hex(file.getBytes());
+            } catch (java.io.IOException e) {
+                throw new ClientException("计算文件指纹失败：" + e.getMessage());
+            }
+            KnowledgeDocumentDO existing = documentMapper.selectByKbAndHash(kbId, documentHash);
+            if (existing != null) {
+                log.info("上传去重命中 - kbId:{}, hash:{}, existingDocId:{}", kbId, documentHash, existing.getId());
+                KnowledgeDocumentVO vo = BeanUtil.toBean(existing, KnowledgeDocumentVO.class);
+                vo.setDeduplicated(true);
+                vo.setDeduplicatedFromDocId(existing.getId());
+                return vo;
+            }
+        }
+
         StoredFileDTO stored = resolveStoredFile(kbDO.getCollectionName(), sourceType, requestParam.getSourceLocation(), file);
         // 前置拦截：与分块阶段同一套 MIME 路由，无解析器的类型直接拒绝，不落库不发 MQ
         if (parserSelector.selectByMimeType(stored.getMimeType()) == null) {
@@ -163,6 +186,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .fileUrl(stored.getUrl())
                 .fileType(stored.getDetectedType())
                 .fileSize(stored.getSize())
+                .documentHash(documentHash)
                 .status(DocumentStatus.PENDING.getCode())
                 .sourceType(sourceType.getValue())
                 .sourceLocation(SourceType.URL == sourceType ? StrUtil.trimToNull(requestParam.getSourceLocation()) : null)
@@ -175,7 +199,19 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .createdBy(UserContext.getUsername())
                 .updatedBy(UserContext.getUsername())
                 .build();
-        documentMapper.insert(documentDO);
+        // 并发冲突兜底：唯一索引 uk_kb_doc_hash 拦截同时上传的同内容文件
+        try {
+            documentMapper.insert(documentDO);
+        } catch (DuplicateKeyException e) {
+            log.info("上传并发去重命中 - kbId:{}, hash:{}", kbId, documentHash);
+            fileStorageService.deleteByUrl(stored.getUrl());
+            KnowledgeDocumentDO racer = documentMapper.selectByKbAndHash(kbId, documentHash);
+            Assert.notNull(racer, () -> new ClientException("文件已被并发上传但无法定位已存在记录"));
+            KnowledgeDocumentVO vo = BeanUtil.toBean(racer, KnowledgeDocumentVO.class);
+            vo.setDeduplicated(true);
+            vo.setDeduplicatedFromDocId(racer.getId());
+            return vo;
+        }
         bizChangeLogContext.put(String.valueOf(documentDO.getId()), null, documentDO);
         bizChangeLogContext.putName(documentDO.getDocName());
 
@@ -277,7 +313,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
             long persistStart = System.currentTimeMillis();
             String collectionName = resolveCollectionName(documentDO.getKbId());
-            int savedCount = persistChunksAndVectorsAtomically(collectionName, docId, chunkResults);
+            int savedCount = persistChunksIncrementally(collectionName, documentDO, chunkResults);
             persistDuration = System.currentTimeMillis() - persistStart;
 
             long totalDuration = System.currentTimeMillis() - totalStartTime;
@@ -316,6 +352,122 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             documentMapper.updateById(updateDocumentDO);
         });
         return chunks.size();
+    }
+
+    /**
+     * chunk 增量持久化（hash 集合 diff + Multimap FIFO 复用 + 硬删除）。
+     *
+     * <p>替换 {@link #persistChunksAndVectorsAtomically} 作为默认路径。语义：
+     * <ul>
+     *   <li>未变 chunk（hash 命中）→ FIFO 队列 pop 一个复用旧 id，PG/向量库仅修正 chunk_index 漂移</li>
+     *   <li>新增 chunk（hash 不命中）→ 新 id + 新 embedding</li>
+     *   <li>删除 chunk（旧集合减新集合）→ 硬删除 PG + 向量库</li>
+     *   <li>同 doc 内 hash 重复 → Multimap 队列保留所有同 hash 旧 chunk，新 chunk 按出现顺序 pop 复用</li>
+     * </ul>
+     *
+     * <p>doc-scoped：仅处理当前 docId 的 chunks，跨文档 hash 重复天然隔离。
+     *
+     * @param collectionName 向量空间名称
+     * @param documentDO     目标文档
+     * @param chunkResults   重新分块后的全量 chunk（含内容与位置）
+     * @return 最终 chunk 总数
+     */
+    int persistChunksIncrementally(String collectionName, KnowledgeDocumentDO documentDO, List<VectorChunk> chunkResults) {
+        String docId = documentDO.getId();
+        return transactionOperations.execute(status -> {
+            // 1. 加载旧 chunks（仅当前 doc），按 content_hash 索引为 FIFO 队列
+            List<KnowledgeChunkDO> oldChunks = knowledgeChunkService.listDOByDocId(docId);
+            Map<String, ArrayDeque<KnowledgeChunkDO>> oldByHash = new HashMap<>();
+            for (KnowledgeChunkDO old : oldChunks) {
+                oldByHash.computeIfAbsent(old.getContentHash(), k -> new ArrayDeque<>()).addLast(old);
+            }
+            Set<String> oldIds = oldChunks.stream().map(KnowledgeChunkDO::getId).collect(Collectors.toSet());
+
+            // 2. 分类：复用 / 新增
+            //    reuseMap 用 oldChunkId 作 key（而非 hash），避免同 doc 内多个相同 hash chunk 互相覆盖
+            Map<String, KnowledgeChunkDO> reuseMap = new HashMap<>();   // oldChunkId → oldChunk
+            Map<Integer, String> indexToOldId = new HashMap<>();        // 新 chunkIndex → 复用的 oldId
+            List<VectorChunk> toEmbed = new ArrayList<>();              // 仅新增的需要算 embedding
+
+            for (int i = 0; i < chunkResults.size(); i++) {
+                VectorChunk vc = chunkResults.get(i);
+                String hash = ContentHashUtils.sha256Hex(vc.getContent());
+
+                ArrayDeque<KnowledgeChunkDO> candidates = oldByHash.get(hash);
+                if (candidates != null && !candidates.isEmpty()) {
+                    // FIFO：按出现顺序 pop 一个复用（同 hash 多个旧 chunk 时不会丢内容）
+                    KnowledgeChunkDO reused = candidates.pollFirst();
+                    reuseMap.put(reused.getId(), reused);
+                    indexToOldId.put(i, reused.getId());
+                } else {
+                    // 新增：分配 id（如果 pipeline 模式已分配则保留）
+                    if (StrUtil.isBlank(vc.getChunkId())) {
+                        vc.setChunkId(cn.hutool.core.util.IdUtil.getSnowflakeNextIdStr());
+                    }
+                    toEmbed.add(vc);
+                }
+            }
+
+            // 3. 待删除 = 旧 ids − 被 pop 复用的 ids
+            //    队列里未被 pop 的旧 chunk（同 hash 多余的）也在此被清除
+            Set<String> reuseIds = reuseMap.keySet();
+            List<String> toDeleteIds = oldIds.stream()
+                    .filter(id -> !reuseIds.contains(id))
+                    .collect(Collectors.toList());
+
+            // 4. 仅对新增 chunk 算 embedding
+            if (!toEmbed.isEmpty()) {
+                KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
+                chunkEmbeddingService.embed(toEmbed, kbDO.getEmbeddingModel());
+            }
+
+            // 5a. 删除（PG + 向量库）
+            if (!toDeleteIds.isEmpty()) {
+                knowledgeChunkService.deleteByIds(toDeleteIds);
+                vectorStoreService.deleteChunksByIds(collectionName, toDeleteIds);
+            }
+
+            // 5b. 插入（PG + 向量库），index 必须显式指定为新位置
+            if (!toEmbed.isEmpty()) {
+                List<KnowledgeChunkCreateRequest> newChunkReqs = toEmbed.stream()
+                        .map(vc -> {
+                            KnowledgeChunkCreateRequest req = new KnowledgeChunkCreateRequest();
+                            req.setChunkId(vc.getChunkId());
+                            req.setIndex(vc.getIndex());
+                            req.setContent(vc.getContent());
+                            return req;
+                        })
+                        .collect(Collectors.toList());
+                knowledgeChunkService.batchCreate(docId, newChunkReqs);
+                vectorStoreService.indexChunks(collectionName, docId, toEmbed);
+            }
+
+            // 5c. 更新 metadata（复用 chunk 的 chunk_index 若漂移则更新）
+            List<KnowledgeChunkDO> toUpdateMeta = new ArrayList<>();
+            for (int i = 0; i < chunkResults.size(); i++) {
+                String oldId = indexToOldId.get(i);
+                if (oldId == null) {
+                    continue;  // 新增 chunk 跳过
+                }
+                KnowledgeChunkDO reused = reuseMap.get(oldId);
+                if (!Integer.valueOf(i).equals(reused.getChunkIndex())) {
+                    reused.setChunkIndex(i);
+                    toUpdateMeta.add(reused);
+                }
+            }
+            if (!toUpdateMeta.isEmpty()) {
+                knowledgeChunkService.batchUpdateChunkIndex(toUpdateMeta);
+                vectorStoreService.updateChunksMetadata(collectionName, toUpdateMeta);
+            }
+
+            // 6. 更新 doc.chunkCount + status=success
+            documentMapper.update(null, new LambdaUpdateWrapper<KnowledgeDocumentDO>()
+                    .set(KnowledgeDocumentDO::getChunkCount, chunkResults.size())
+                    .set(KnowledgeDocumentDO::getStatus, DocumentStatus.SUCCESS.getCode())
+                    .eq(KnowledgeDocumentDO::getId, docId));
+
+            return chunkResults.size();
+        });
     }
 
     private void updateChunkLog(String logId, String status, int chunkCount, long extractDuration,

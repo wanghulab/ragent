@@ -57,7 +57,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.util.StringUtils;
 
-import cn.hutool.crypto.SecureUtil;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -128,7 +128,7 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                 ? requestParam.getIndex()
                 : (latest != null ? latest.getChunkIndex() + 1 : 0);
 
-        String contentHash = SecureUtil.sha256(content);
+        String contentHash = ContentHashUtils.sha256Hex(content);
         int charCount = content.length();
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
         String embeddingModel = kbDO.getEmbeddingModel();
@@ -218,7 +218,7 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                     .docId(docId)
                     .chunkIndex(chunkIndex)
                     .content(content)
-                    .contentHash(SecureUtil.sha256(content))
+                    .contentHash(ContentHashUtils.sha256Hex(content))
                     .charCount(content.length())
                     .tokenCount(resolveTokenCount(content))
                     .enabled(1)
@@ -282,7 +282,7 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
         }
 
         chunkDO.setContent(newContent);
-        chunkDO.setContentHash(SecureUtil.sha256(newContent));
+        chunkDO.setContentHash(ContentHashUtils.sha256Hex(newContent));
         chunkDO.setCharCount(newContent.length());
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
         String embeddingModel = kbDO.getEmbeddingModel();
@@ -527,6 +527,37 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
             return;
         }
         chunkMapper.delete(new LambdaQueryWrapper<KnowledgeChunkDO>().eq(KnowledgeChunkDO::getDocId, docId));
+    }
+
+    @Override
+    public List<KnowledgeChunkDO> listDOByDocId(String docId) {
+        return chunkMapper.selectList(
+                Wrappers.lambdaQuery(KnowledgeChunkDO.class)
+                        .eq(KnowledgeChunkDO::getDocId, docId)
+                        .orderByAsc(KnowledgeChunkDO::getChunkIndex)
+        );
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByIds(List<String> chunkIds) {
+        if (CollUtil.isEmpty(chunkIds)) {
+            return;
+        }
+        chunkMapper.deleteBatchIds(chunkIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void batchUpdateChunkIndex(List<KnowledgeChunkDO> chunks) {
+        if (CollUtil.isEmpty(chunks)) {
+            return;
+        }
+        for (KnowledgeChunkDO c : chunks) {
+            chunkMapper.update(Wrappers.lambdaUpdate(KnowledgeChunkDO.class)
+                    .set(KnowledgeChunkDO::getChunkIndex, c.getChunkIndex())
+                    .eq(KnowledgeChunkDO::getId, c.getId()));
+        }
     }
 
     // ==================== 私有方法 ====================

@@ -140,4 +140,14 @@ public class KnowledgeDocumentVO {
      * 仅查询时填充，不持久化。重新分块会将该状态清零
      */
     private Boolean chunksEdited;
+
+    /**
+     * true 表示本次上传因 hash 命中被静默跳过，前端应显示「文件已存在」提示
+     */
+    private boolean deduplicated;
+
+    /**
+     * 当 deduplicated=true 时，指向已存在文档的 docId；自映射时等于 id
+     */
+    private String deduplicatedFromDocId;
 }

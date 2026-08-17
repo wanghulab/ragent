@@ -80,6 +80,18 @@ public class GraphSyncingVectorStoreService implements VectorStoreService {
         // 子文档粒度，Phase1 不单独同步图谱（见类注释）
     }
 
+    @Override
+    public void indexChunks(String collectionName, String docId, List<VectorChunk> chunks) {
+        delegate.indexChunks(collectionName, docId, chunks);
+        // 子文档粒度，Phase1 不单独同步图谱（见类注释）
+    }
+
+    @Override
+    public void updateChunksMetadata(String collectionName, List<com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO> chunks) {
+        delegate.updateChunksMetadata(collectionName, chunks);
+        // metadata 漂移修正，无图谱语义变化，不同步
+    }
+
     /**
      * 图谱 file_source 编码：{collectionName}_{docId}
      * 单文档删除按 docId token 命中、整库删除按 {collectionName}_ 前缀 token 命中，且不受服务端 file_path 归一化影响

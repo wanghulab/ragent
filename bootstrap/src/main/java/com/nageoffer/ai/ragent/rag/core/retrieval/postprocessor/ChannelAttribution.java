@@ -17,8 +17,8 @@
 
 package com.nageoffer.ai.ragent.rag.core.retrieval.postprocessor;
 
-import cn.hutool.crypto.digest.DigestUtil;
 import com.nageoffer.ai.ragent.framework.convention.RetrievedChunk;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.rag.core.retrieval.channel.SearchChannelResult;
 import com.nageoffer.ai.ragent.rag.core.retrieval.channel.SearchChannelType;
 
@@ -49,7 +49,7 @@ final class ChannelAttribution {
     static String keyOf(RetrievedChunk chunk) {
         return chunk.getId() != null
                 ? chunk.getId()
-                : DigestUtil.sha256Hex(chunk.getText() == null ? "" : chunk.getText());
+                : ContentHashUtils.sha256Hex(chunk.getText() == null ? "" : chunk.getText());
     }
 
     /**

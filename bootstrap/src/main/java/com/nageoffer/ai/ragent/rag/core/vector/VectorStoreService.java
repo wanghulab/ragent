@@ -18,6 +18,7 @@
 package com.nageoffer.ai.ragent.rag.core.vector;
 
 import com.nageoffer.ai.ragent.core.chunk.VectorChunk;
+import com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO;
 
 import java.util.List;
 
@@ -67,4 +68,23 @@ public interface VectorStoreService {
      * @param chunkIds       chunk 唯一标识列表
      */
     void deleteChunksByIds(String collectionName, List<String> chunkIds);
+
+    /**
+     * 批量写入向量（增量场景：仅写入新增 chunk 的向量，不动其他）
+     * 与 {@link #indexDocumentChunks} 区别：不做文档级前置删除，仅追加新 chunk
+     *
+     * @param collectionName 向量空间名称（知识库 collectionName）
+     * @param docId          文档唯一标识（写入 metadata.doc_id，检索按其过滤）
+     * @param chunks         新增的文档切片列表，须包含已计算好的 embedding
+     */
+    void indexChunks(String collectionName, String docId, List<VectorChunk> chunks);
+
+    /**
+     * 仅更新向量库的 metadata（如 chunk_index 漂移修正）
+     * embedding 不动，chunk_id 不变
+     *
+     * @param collectionName 向量空间名称（知识库 collectionName）
+     * @param chunks         需修正 metadata 的 chunk 列表（id + chunkIndex 生效）
+     */
+    void updateChunksMetadata(String collectionName, List<KnowledgeChunkDO> chunks);
 }

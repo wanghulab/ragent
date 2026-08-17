@@ -134,6 +134,12 @@ public class KnowledgeDocumentDO {
     private String status;
 
     /**
+     * 文件字节 SHA-256，KB 内去重键
+     * 存量数据可能为 NULL（v1.6 列已建，本字段由 v1.7 补实体映射）
+     */
+    private String documentHash;
+
+    /**
      * 创建人
      */
     private String createdBy;
