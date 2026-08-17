@@ -529,6 +529,37 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
         chunkMapper.delete(new LambdaQueryWrapper<KnowledgeChunkDO>().eq(KnowledgeChunkDO::getDocId, docId));
     }
 
+    @Override
+    public List<KnowledgeChunkDO> listDOByDocId(String docId) {
+        return chunkMapper.selectList(
+                Wrappers.lambdaQuery(KnowledgeChunkDO.class)
+                        .eq(KnowledgeChunkDO::getDocId, docId)
+                        .orderByAsc(KnowledgeChunkDO::getChunkIndex)
+        );
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByIds(List<String> chunkIds) {
+        if (CollUtil.isEmpty(chunkIds)) {
+            return;
+        }
+        chunkMapper.deleteBatchIds(chunkIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void batchUpdateChunkIndex(List<KnowledgeChunkDO> chunks) {
+        if (CollUtil.isEmpty(chunks)) {
+            return;
+        }
+        for (KnowledgeChunkDO c : chunks) {
+            chunkMapper.update(Wrappers.lambdaUpdate(KnowledgeChunkDO.class)
+                    .set(KnowledgeChunkDO::getChunkIndex, c.getChunkIndex())
+                    .eq(KnowledgeChunkDO::getId, c.getId()));
+        }
+    }
+
     // ==================== 私有方法 ====================
 
     /**

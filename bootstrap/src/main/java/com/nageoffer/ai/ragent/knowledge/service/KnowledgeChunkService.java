@@ -23,6 +23,7 @@ import com.nageoffer.ai.ragent.knowledge.controller.request.KnowledgeChunkCreate
 import com.nageoffer.ai.ragent.knowledge.controller.request.KnowledgeChunkPageRequest;
 import com.nageoffer.ai.ragent.knowledge.controller.request.KnowledgeChunkUpdateRequest;
 import com.nageoffer.ai.ragent.knowledge.controller.vo.KnowledgeChunkVO;
+import com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO;
 
 import java.util.List;
 
@@ -124,4 +125,26 @@ public interface KnowledgeChunkService {
      * @param docId 文档 ID
      */
     void deleteByDocId(String docId);
+
+    /**
+     * 按 docId 列出所有未删除 chunk 的 DO 形态（增量 diff 的输入，含 contentHash/chunkIndex 等持久化字段）
+     *
+     * @param docId 文档 ID
+     * @return chunk DO 列表（按 chunkIndex 升序）
+     */
+    List<KnowledgeChunkDO> listDOByDocId(String docId);
+
+    /**
+     * 按 chunk id 批量硬删除（增量场景：旧集合减新集合），向量库删除由调用方处理
+     *
+     * @param chunkIds 待删除的 chunk id 列表
+     */
+    void deleteByIds(List<String> chunkIds);
+
+    /**
+     * 批量更新 chunk_index（增量场景：复用 chunk 的位置漂移修正）
+     *
+     * @param chunks 需更新 chunk_index 的 chunk 列表（id + chunkIndex 生效）
+     */
+    void batchUpdateChunkIndex(List<KnowledgeChunkDO> chunks);
 }
