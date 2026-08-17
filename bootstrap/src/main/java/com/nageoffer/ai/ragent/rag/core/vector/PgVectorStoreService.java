@@ -19,6 +19,7 @@ package com.nageoffer.ai.ragent.rag.core.vector;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nageoffer.ai.ragent.core.chunk.VectorChunk;
+import com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -98,13 +99,53 @@ public class PgVectorStoreService implements VectorStoreService {
         );
     }
 
+    @Override
+    public void indexChunks(String collectionName, String docId, List<VectorChunk> chunks) {
+        if (chunks == null || chunks.isEmpty()) {
+            return;
+        }
+        // 增量场景仅写入新增 chunk：upsert 防御 chunk_id 已存在的边界情况
+        // noinspection SqlDialectInspection,SqlNoDataSourceInspection
+        jdbcTemplate.batchUpdate(
+                "INSERT INTO t_knowledge_vector (id, collection_name, content, metadata, embedding) VALUES (?, ?, ?, ?::jsonb, ?::vector) "
+                        + "ON CONFLICT (id) DO UPDATE SET collection_name = EXCLUDED.collection_name, content = EXCLUDED.content, "
+                        + "metadata = EXCLUDED.metadata, embedding = EXCLUDED.embedding",
+                chunks, chunks.size(), (ps, chunk) -> {
+                    ps.setString(1, chunk.getChunkId());
+                    ps.setString(2, collectionName);
+                    ps.setString(3, chunk.getContent());
+                    ps.setString(4, buildMetadataJson(docId, chunk));
+                    ps.setString(5, toVectorLiteral(chunk.getEmbedding()));
+                });
+
+        log.info("增量写入向量到 PostgreSQL，collectionName={}, docId={}, count={}", collectionName, docId, chunks.size());
+    }
+
+    @Override
+    public void updateChunksMetadata(String collectionName, List<KnowledgeChunkDO> chunks) {
+        if (chunks == null || chunks.isEmpty()) {
+            return;
+        }
+        // 仅更新 metadata 中的 chunk_index，embedding 不动
+        List<Object[]> args = chunks.stream()
+                .map(c -> new Object[]{c.getChunkIndex(), c.getId()})
+                .toList();
+        // noinspection SqlDialectInspection,SqlNoDataSourceInspection
+        jdbcTemplate.batchUpdate(
+                "UPDATE t_knowledge_vector SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), '{chunk_index}', to_jsonb(?::int)) WHERE id = ?",
+                args);
+        log.info("增量更新向量 metadata，collectionName={}, count={}", collectionName, chunks.size());
+    }
+
     private String buildMetadataJson(String docId, VectorChunk chunk) {
         Map<String, Object> meta = new LinkedHashMap<>();
         if (chunk.getMetadata() != null) {
             meta.putAll(chunk.getMetadata());
         }
 
-        meta.put("doc_id", docId);
+        if (docId != null) {
+            meta.put("doc_id", docId);
+        }
         meta.put("chunk_index", chunk.getIndex());
         try {
             return objectMapper.writeValueAsString(meta);

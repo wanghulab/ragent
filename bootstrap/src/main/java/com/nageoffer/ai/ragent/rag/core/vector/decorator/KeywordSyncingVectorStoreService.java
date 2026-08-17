@@ -75,6 +75,19 @@ public class KeywordSyncingVectorStoreService implements VectorStoreService {
         syncKeyword(null, () -> keywordIndexService.deleteChunksByIds(collectionName, chunkIds));
     }
 
+    @Override
+    public void indexChunks(String collectionName, String docId, List<VectorChunk> chunks) {
+        delegate.indexChunks(collectionName, docId, chunks);
+        // 增量新增 chunk 同步进关键词索引（按文档 upsert 语义，交由 ES 实现合并）
+        syncKeyword(docId, () -> keywordIndexService.indexDocumentChunks(collectionName, docId, chunks));
+    }
+
+    @Override
+    public void updateChunksMetadata(String collectionName, List<com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO> chunks) {
+        delegate.updateChunksMetadata(collectionName, chunks);
+        // 仅 chunk_index 漂移修正，关键词索引不感知该字段，不同步
+    }
+
     /**
      * best-effort 执行关键词同步，失败仅告警，不影响向量主链路
      */
