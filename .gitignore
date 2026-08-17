@@ -47,3 +47,18 @@ resources/docker/graphrag/.env
 ### Tmp Out ###
 .output/
 docs/temp
+
+### Local data & docs ###
+data/
+AGENTS.md
+.claude/skills/
+.claude/worktrees/
+.claude/settings.local.json
+
+### Local assets ###
+assets/*.csv
+
+### Tool junk ###
+bash.exe.stackdump
+*.drawio.dtmp
+*.drawio.bkp
