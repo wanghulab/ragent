@@ -95,15 +95,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -167,6 +159,31 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 vo.setDeduplicated(true);
                 vo.setDeduplicatedFromDocId(existing.getId());
                 return vo;
+            }
+        }
+
+        // 同文件名校验：同名但不同 hash → 视为更新，按旧文档状态分流处理
+        if (SourceType.FILE == sourceType && file != null && !file.isEmpty()) {
+            String originalFilename = file.getOriginalFilename();
+            KnowledgeDocumentDO existingByName = documentMapper.selectByKbAndDocName(kbId, originalFilename);
+            if (existingByName != null) {
+                if (documentHash != null && documentHash.equals(existingByName.getDocumentHash())) {
+                    KnowledgeDocumentVO vo = BeanUtil.toBean(existingByName, KnowledgeDocumentVO.class);
+                    vo.setDeduplicated(true);
+                    vo.setDeduplicatedFromDocId(existingByName.getId());
+                    return vo;
+                }
+                if (DocumentStatus.RUNNING.getCode().equals(existingByName.getStatus())) {
+                    throw new ClientException("文档正在分块中，无法更新");
+                }
+                if (DocumentStatus.SUCCESS.getCode().equals(existingByName.getStatus())) {
+                    log.info("文档更新命中(success) - kbId:{}, docName:{}, docId:{}, oldHash:{}, newHash:{}",
+                            kbId, originalFilename, existingByName.getId(), existingByName.getDocumentHash(), documentHash);
+                    return handleReUpload(kbDO, existingByName, sourceType, requestParam, file, documentHash);
+                }
+                log.info("文档更新命中(pending/failed) - kbId:{}, docName:{}, oldDocId:{}, oldHash:{}, newHash:{}",
+                        kbId, originalFilename, existingByName.getId(), existingByName.getDocumentHash(), documentHash);
+                cleanupDocument(existingByName);
             }
         }
 
@@ -374,7 +391,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
      */
     int persistChunksIncrementally(String collectionName, KnowledgeDocumentDO documentDO, List<VectorChunk> chunkResults) {
         String docId = documentDO.getId();
-        return transactionOperations.execute(status -> {
+        return Optional.ofNullable(transactionOperations.execute(status -> {
             // 1. 加载旧 chunks（仅当前 doc），按 content_hash 索引为 FIFO 队列
             List<KnowledgeChunkDO> oldChunks = knowledgeChunkService.listDOByDocId(docId);
             Map<String, ArrayDeque<KnowledgeChunkDO>> oldByHash = new HashMap<>();
@@ -467,7 +484,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                     .eq(KnowledgeDocumentDO::getId, docId));
 
             return chunkResults.size();
-        });
+        })).orElse(0);
     }
 
     private void updateChunkLog(String logId, String status, int chunkCount, long extractDuration,
@@ -1136,5 +1153,71 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         } catch (Exception e) {
             log.warn("删除文档存储文件失败, docId={}, fileUrl={}", documentDO.getId(), documentDO.getFileUrl(), e);
         }
+    }
+
+    private void cleanupDocument(KnowledgeDocumentDO documentDO) {
+        String docId = documentDO.getId();
+        knowledgeChunkService.deleteByDocId(docId);
+        scheduleService.deleteByDocId(docId);
+        chunkLogMapper.delete(Wrappers.lambdaQuery(KnowledgeDocumentChunkLogDO.class)
+                .eq(KnowledgeDocumentChunkLogDO::getDocId, docId));
+        documentMapper.deleteById(documentDO);
+        String collectionName = resolveCollectionName(documentDO.getKbId());
+        vectorStoreService.deleteDocumentVectors(collectionName, docId);
+        deleteStoredFileQuietly(documentDO);
+    }
+
+    private KnowledgeDocumentVO handleReUpload(KnowledgeBaseDO kbDO,
+                                                KnowledgeDocumentDO existingDoc,
+                                                SourceType sourceType,
+                                                KnowledgeDocumentUploadRequest requestParam,
+                                                MultipartFile file,
+                                                String documentHash) {
+        String docId = existingDoc.getId();
+        String oldFileUrl = existingDoc.getFileUrl();
+
+        StoredFileDTO stored = resolveStoredFile(kbDO.getCollectionName(), sourceType, requestParam.getSourceLocation(), file);
+        if (parserSelector.selectByMimeType(stored.getMimeType()) == null) {
+            fileStorageService.deleteByUrl(stored.getUrl());
+            throw new ClientException("暂不支持的文件类型：" + stored.getDetectedType());
+        }
+        ProcessModeConfig modeConfig = resolveProcessModeConfig(requestParam);
+
+        String collectionName = resolveCollectionName(existingDoc.getKbId());
+        knowledgeChunkService.deleteByDocId(docId);
+        vectorStoreService.deleteDocumentVectors(collectionName, docId);
+        chunkLogMapper.delete(Wrappers.lambdaQuery(KnowledgeDocumentChunkLogDO.class)
+                .eq(KnowledgeDocumentChunkLogDO::getDocId, docId));
+
+        LambdaUpdateWrapper<KnowledgeDocumentDO> updateWrapper = Wrappers.lambdaUpdate(KnowledgeDocumentDO.class)
+                .eq(KnowledgeDocumentDO::getId, docId)
+                .set(KnowledgeDocumentDO::getFileUrl, stored.getUrl())
+                .set(KnowledgeDocumentDO::getFileType, stored.getDetectedType())
+                .set(KnowledgeDocumentDO::getFileSize, stored.getSize())
+                .set(KnowledgeDocumentDO::getDocumentHash, documentHash)
+                .set(KnowledgeDocumentDO::getStatus, DocumentStatus.PENDING.getCode())
+                .set(KnowledgeDocumentDO::getChunkCount, 0)
+                .set(KnowledgeDocumentDO::getProcessMode, modeConfig.processMode().getValue())
+                .set(KnowledgeDocumentDO::getChunkStrategy, modeConfig.chunkingMode() != null ? modeConfig.chunkingMode().getValue() : null)
+                .setSql("chunk_config = CAST({0} AS jsonb)", modeConfig.chunkConfig())
+                .set(KnowledgeDocumentDO::getPipelineId, modeConfig.pipelineId())
+                .set(KnowledgeDocumentDO::getUpdatedBy, UserContext.getUsername());
+        documentMapper.update(updateWrapper);
+
+        if (oldFileUrl != null && !oldFileUrl.equals(stored.getUrl())) {
+            try {
+                fileStorageService.deleteByUrl(oldFileUrl);
+            } catch (Exception e) {
+                log.warn("删除旧存储文件失败, docId={}, oldFileUrl={}", docId, oldFileUrl, e);
+            }
+        }
+
+        bizChangeLogContext.put(docId, existingDoc, documentMapper.selectById(docId));
+        bizChangeLogContext.putName(existingDoc.getDocName());
+
+        KnowledgeDocumentVO vo = BeanUtil.toBean(existingDoc, KnowledgeDocumentVO.class);
+        vo.setId(docId);
+        vo.setStatus(DocumentStatus.PENDING.getCode());
+        return vo;
     }
 }

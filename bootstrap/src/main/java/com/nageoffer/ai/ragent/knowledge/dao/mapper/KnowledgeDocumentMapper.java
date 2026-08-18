@@ -32,4 +32,12 @@ public interface KnowledgeDocumentMapper extends BaseMapper<KnowledgeDocumentDO>
             + "AND document_hash = #{documentHash} AND deleted = 0 LIMIT 1")
     KnowledgeDocumentDO selectByKbAndHash(@Param("kbId") String kbId,
                                           @Param("documentHash") String documentHash);
+
+    /**
+     * 按 KB + doc_name 精确查询未删除文档，用于同文件名校验（更新场景）。
+     */
+    @Select("SELECT * FROM t_knowledge_document WHERE kb_id = #{kbId} "
+            + "AND doc_name = #{docName} AND deleted = 0 LIMIT 1")
+    KnowledgeDocumentDO selectByKbAndDocName(@Param("kbId") String kbId,
+                                              @Param("docName") String docName);
 }
