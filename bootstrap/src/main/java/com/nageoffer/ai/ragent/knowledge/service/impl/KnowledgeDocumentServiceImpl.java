@@ -36,6 +36,7 @@ import com.nageoffer.ai.ragent.audit.support.BizChangeLogContext;
 import com.nageoffer.ai.ragent.core.chunk.ChunkEmbeddingService;
 import com.nageoffer.ai.ragent.core.chunk.ChunkingMode;
 import com.nageoffer.ai.ragent.core.chunk.ChunkingOptions;
+import com.nageoffer.ai.ragent.core.chunk.MarkdownImageDescriptor;
 import com.nageoffer.ai.ragent.core.chunk.StructuredChunkingService;
 import com.nageoffer.ai.ragent.core.chunk.VectorChunk;
 import com.nageoffer.ai.ragent.core.parser.BlockTextRenderer;
@@ -123,6 +124,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     private final KnowledgeScheduleProperties scheduleProperties;
     private final RemoteFileFetcher remoteFileFetcher;
     private final BizChangeLogContext bizChangeLogContext;
+    private final MarkdownImageDescriptor markdownImageDescriptor;
 
     @Value("knowledge-document-chunk_topic${unique-name:}")
     private String chunkTopic;
@@ -328,6 +330,8 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 chunkResults = result.chunks();
             }
 
+            //markdownImageDescriptor.enrichImageDescriptions(chunkResults);
+
             long persistStart = System.currentTimeMillis();
             String collectionName = resolveCollectionName(documentDO.getKbId());
             int savedCount = persistChunksIncrementally(collectionName, documentDO, chunkResults);
@@ -452,6 +456,8 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                             req.setChunkId(vc.getChunkId());
                             req.setIndex(vc.getIndex());
                             req.setContent(vc.getContent());
+                            req.setOutlinePath(toJson(vc.getOutlinePath()));
+                            req.setBlockType(vc.getBlockType());
                             return req;
                         })
                         .collect(Collectors.toList());
@@ -1219,5 +1225,20 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         vo.setId(docId);
         vo.setStatus(DocumentStatus.PENDING.getCode());
         return vo;
+    }
+
+    /**
+     * 将 List 序列化为 JSON 字符串，空列表返回 null
+     */
+    private String toJson(List<String> list) {
+        if (list == null || list.isEmpty()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(list);
+        } catch (Exception e) {
+            log.warn("序列化 outlinePath/sourceBlockIds 失败", e);
+            return null;
+        }
     }
 }

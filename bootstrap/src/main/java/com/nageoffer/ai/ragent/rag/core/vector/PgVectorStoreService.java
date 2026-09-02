@@ -147,6 +147,12 @@ public class PgVectorStoreService implements VectorStoreService {
             meta.put("doc_id", docId);
         }
         meta.put("chunk_index", chunk.getIndex());
+        if (chunk.getOutlinePath() != null && !chunk.getOutlinePath().isEmpty()) {
+            meta.put("outline_path", chunk.getOutlinePath());
+        }
+        if (chunk.getBlockType() != null) {
+            meta.put("block_type", chunk.getBlockType());
+        }
         try {
             return objectMapper.writeValueAsString(meta);
         } catch (Exception e) {

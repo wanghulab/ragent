@@ -42,7 +42,20 @@
       "Read(//Users/machen/**)",
       "Read(//tmp/**)",
       "Read(//usr/local/bin/**)",
-      "Skill(deep-research)"
+      "Skill(deep-research)",
+      "Bash(./mvnw compile:*)",
+      "mcp__plugin_claude-mem_mcp-search__smart_outline",
+      "Bash(cd:*)",
+      "Bash(./mvnw test:*)",
+      "Bash(./mvnw clean:*)",
+      "Bash(MAIN_ROOT=\"F:/Project Repository/ragent\")",
+      "Read(//f/Project Repository/ragent/**)",
+      "Bash(docker --version)",
+      "Bash(docker info:*)",
+      "Bash(jshell --class-path \"C:/Users/wanghu/.m2/repository/org/postgresql/postgresql/42.7.8/postgresql-42.7.8.jar\" -J-Dfile.encoding=UTF-8 \"C:/Users/wanghu/AppData/Local/Temp/run_upgrade_v17.jsh\")",
+      "Read(//c/Users/wanghu/.claude/plugins/**)",
+      "Read(//c/Users/wanghu/.claude/skills/**)",
+      "WebFetch(domain:raw.githubusercontent.com)"
     ]
   }
 }

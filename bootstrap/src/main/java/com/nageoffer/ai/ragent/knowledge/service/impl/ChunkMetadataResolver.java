@@ -50,7 +50,8 @@ public class ChunkMetadataResolver {
     /**
      * 分块所属文档的元数据
      */
-    public record ChunkMeta(String docId, Integer chunkIndex, String docName) {
+    public record ChunkMeta(String docId, Integer chunkIndex, String docName, 
+                        String outlinePath, String blockType) {
     }
 
     /**
@@ -90,7 +91,9 @@ public class ChunkMetadataResolver {
             result.put(chunk.getId(), new ChunkMeta(
                     chunk.getDocId(),
                     chunk.getChunkIndex(),
-                    docNameById.get(chunk.getDocId())));
+                    docNameById.get(chunk.getDocId()),
+                    chunk.getOutlinePath(),
+                    chunk.getBlockType()));
         }
         return result;
     }

@@ -94,6 +94,7 @@ public class ChunkPacker {
         flush(buffer, result);
 
         for (int i = 0; i < result.size(); i++) {
+            //chunk_hash去重，
             result.get(i).setIndex(i);
         }
         return result;

@@ -221,6 +221,8 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                     .contentHash(ContentHashUtils.sha256Hex(content))
                     .charCount(content.length())
                     .tokenCount(resolveTokenCount(content))
+                    .outlinePath(request.getOutlinePath())
+                    .blockType(request.getBlockType())
                     .enabled(1)
                     .createdBy(username)
                     .updatedBy(username)
@@ -241,6 +243,8 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                             .chunkId(String.valueOf(each.getId()))
                             .content(each.getContent())
                             .index(each.getChunkIndex())
+                            .outlinePath(parseJsonList(each.getOutlinePath()))
+                            .blockType(each.getBlockType())
                             .build())
                     .toList();
             if (CollUtil.isNotEmpty(vectorChunks)) {
@@ -642,5 +646,20 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
             return 0;
         }
         return tokenCounterService.countTokens(content);
+    }
+
+    /**
+     * 将 JSON 数组字符串解析为 List<String>，空值返回空列表
+     */
+    private static List<String> parseJsonList(String json) {
+        if (!StringUtils.hasText(json)) {
+            return List.of();
+        }
+        try {
+            return cn.hutool.json.JSONUtil.toList(json, String.class);
+        } catch (Exception e) {
+            log.warn("解析 JSON 列表失败: {}", json, e);
+            return List.of();
+        }
     }
 }
