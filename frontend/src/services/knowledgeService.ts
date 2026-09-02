@@ -257,6 +257,36 @@ export const updateDocument = async (docId: string, data: {
   await api.put(`/knowledge-base/docs/${docId}`, data);
 };
 
+export const reuploadDocument = async (
+  docId: string,
+  file: File,
+  processMode?: string,
+  chunkStrategy?: string,
+  chunkConfig?: string,
+  pipelineId?: string
+): Promise<KnowledgeDocument> => {
+  const formData = new FormData();
+  formData.append("sourceType", "file");
+  formData.append("file", file);
+  if (processMode) {
+    formData.append("processMode", processMode);
+  }
+  if (chunkStrategy) {
+    formData.append("chunkStrategy", chunkStrategy);
+  }
+  if (chunkConfig) {
+    formData.append("chunkConfig", chunkConfig);
+  }
+  if (pipelineId) {
+    formData.append("pipelineId", pipelineId);
+  }
+  return api.post<KnowledgeDocument, KnowledgeDocument>(`/knowledge-base/docs/${docId}/upload`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data"
+    }
+  });
+};
+
 export const startDocumentChunk = async (docId: string): Promise<void> => {
   await api.post(`/knowledge-base/docs/${docId}/chunk`);
 };

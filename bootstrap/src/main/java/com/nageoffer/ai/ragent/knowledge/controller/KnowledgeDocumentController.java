@@ -126,6 +126,16 @@ public class KnowledgeDocumentController {
     }
 
     /**
+     * 重新上传文档文件（替换文件并重新分块）
+     */
+    @PostMapping(value = "/knowledge-base/docs/{doc-id}/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<KnowledgeDocumentVO> reupload(@PathVariable("doc-id") String docId,
+                                                 @RequestPart(value = "file", required = false) MultipartFile file,
+                                                 @ModelAttribute KnowledgeDocumentUploadRequest requestParam) {
+        return Results.success(documentService.reupload(docId, requestParam, file));
+    }
+
+    /**
      * 分页查询文档列表（支持状态/关键字过滤）
      */
     @GetMapping("/knowledge-base/{kb-id}/docs")

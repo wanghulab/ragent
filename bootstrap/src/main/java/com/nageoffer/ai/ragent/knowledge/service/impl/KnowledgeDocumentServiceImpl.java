@@ -815,6 +815,38 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     }
 
     @Override
+    public KnowledgeDocumentVO reupload(String docId, KnowledgeDocumentUploadRequest requestParam, MultipartFile file) {
+        KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
+        Assert.notNull(documentDO, () -> new ClientException("文档不存在"));
+
+        if (DocumentStatus.RUNNING.getCode().equals(documentDO.getStatus())) {
+            throw new ClientException("文档正在分块中，无法更新");
+        }
+
+        KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
+        Assert.notNull(kbDO, () -> new ClientException("所属知识库不存在"));
+
+        SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
+        String documentHash = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                documentHash = ContentHashUtils.sha256Hex(file.getBytes());
+            } catch (java.io.IOException e) {
+                throw new ClientException("计算文件指纹失败：" + e.getMessage());
+            }
+        }
+
+        if (documentHash != null && documentHash.equals(documentDO.getDocumentHash())) {
+            KnowledgeDocumentVO vo = BeanUtil.toBean(documentDO, KnowledgeDocumentVO.class);
+            vo.setDeduplicated(true);
+            vo.setDeduplicatedFromDocId(docId);
+            return vo;
+        }
+
+        return handleReUpload(kbDO, documentDO, sourceType, requestParam, file, documentHash);
+    }
+
+    @Override
     public IPage<KnowledgeDocumentVO> page(String kbId, KnowledgeDocumentPageRequest requestParam) {
         Page<KnowledgeDocumentDO> pageParam = new Page<>(requestParam.getCurrent(), requestParam.getSize());
         LambdaQueryWrapper<KnowledgeDocumentDO> queryWrapper = Wrappers.lambdaQuery(KnowledgeDocumentDO.class)
@@ -1187,13 +1219,6 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             fileStorageService.deleteByUrl(stored.getUrl());
             throw new ClientException("暂不支持的文件类型：" + stored.getDetectedType());
         }
-        ProcessModeConfig modeConfig = resolveProcessModeConfig(requestParam);
-
-        String collectionName = resolveCollectionName(existingDoc.getKbId());
-        knowledgeChunkService.deleteByDocId(docId);
-        vectorStoreService.deleteDocumentVectors(collectionName, docId);
-        chunkLogMapper.delete(Wrappers.lambdaQuery(KnowledgeDocumentChunkLogDO.class)
-                .eq(KnowledgeDocumentChunkLogDO::getDocId, docId));
 
         LambdaUpdateWrapper<KnowledgeDocumentDO> updateWrapper = Wrappers.lambdaUpdate(KnowledgeDocumentDO.class)
                 .eq(KnowledgeDocumentDO::getId, docId)
@@ -1202,11 +1227,6 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .set(KnowledgeDocumentDO::getFileSize, stored.getSize())
                 .set(KnowledgeDocumentDO::getDocumentHash, documentHash)
                 .set(KnowledgeDocumentDO::getStatus, DocumentStatus.PENDING.getCode())
-                .set(KnowledgeDocumentDO::getChunkCount, 0)
-                .set(KnowledgeDocumentDO::getProcessMode, modeConfig.processMode().getValue())
-                .set(KnowledgeDocumentDO::getChunkStrategy, modeConfig.chunkingMode() != null ? modeConfig.chunkingMode().getValue() : null)
-                .setSql("chunk_config = CAST({0} AS jsonb)", modeConfig.chunkConfig())
-                .set(KnowledgeDocumentDO::getPipelineId, modeConfig.pipelineId())
                 .set(KnowledgeDocumentDO::getUpdatedBy, UserContext.getUsername());
         documentMapper.update(updateWrapper);
 

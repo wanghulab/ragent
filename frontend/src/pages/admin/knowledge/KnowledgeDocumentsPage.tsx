@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Check, FileUp, FileImage, PlayCircle, RefreshCw, Trash2, Pencil, FileBarChart, X, Eye, MoreHorizontal, FileText, FileSpreadsheet, Link as LinkIcon, Download } from "lucide-react";
+import { Check, FileUp, FileImage, PlayCircle, RefreshCw, Trash2, Pencil, FileBarChart, X, Eye, MoreHorizontal, FileText, FileSpreadsheet, Link as LinkIcon, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -31,6 +31,7 @@ import {
   updateDocument,
   startDocumentChunk,
   uploadDocument,
+  reuploadDocument,
   getChunkStrategies,
   getChunkLogsPage,
   fetchDocumentFile
@@ -216,6 +217,9 @@ export function KnowledgeDocumentsPage() {
   const [logData, setLogData] = useState<PageResult<KnowledgeDocumentChunkLog> | null>(null);
   const [logLoading, setLogLoading] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<KnowledgeDocument | null>(null);
+  const [reuploadTarget, setReuploadTarget] = useState<KnowledgeDocument | null>(null);
+  const [reuploading, setReuploading] = useState(false);
+  const reuploadInputRef = useRef<HTMLInputElement>(null);
 
   const documents = pageData?.records || [];
   const [pipelineMap, setPipelineMap] = useState<Map<string, string>>(new Map());
@@ -506,6 +510,41 @@ export function KnowledgeDocumentsPage() {
     setPreviewTarget(doc);
   };
 
+  const handleReuploadClick = (doc: KnowledgeDocument) => {
+    setReuploadTarget(doc);
+    reuploadInputRef.current?.click();
+  };
+
+  const handleReuploadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !reuploadTarget) return;
+    setReuploading(true);
+    try {
+      const result = await reuploadDocument(
+        String(reuploadTarget.id),
+        file,
+        reuploadTarget.processMode ?? undefined,
+        reuploadTarget.chunkStrategy ?? undefined,
+        reuploadTarget.chunkConfig ?? undefined,
+        reuploadTarget.pipelineId ? String(reuploadTarget.pipelineId) : undefined
+      );
+      if (result.deduplicated) {
+        toast.info("当前文档为最新版本，无需更新");
+      } else {
+        toast.success("文档更新成功，请重新分块");
+        await loadDocuments(current, statusFilter, keyword);
+      }
+      setReuploadTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "文档更新失败"));
+    } finally {
+      setReuploading(false);
+      if (reuploadInputRef.current) {
+        reuploadInputRef.current.value = "";
+      }
+    }
+  };
+
   const handleDownload = async (doc: KnowledgeDocument) => {
     try {
       const buffer = await fetchDocumentFile(String(doc.id));
@@ -763,6 +802,15 @@ export function KnowledgeDocumentsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleReuploadClick(doc)}
+                          disabled={reuploading}
+                        >
+                          <Upload className="h-4 w-4 mr-1" />
+                          更新
+                        </Button>
                         {(doc.fileType === "markdown" || doc.fileType === "pdf" || isTableExt(doc.fileType) || isImageType(doc.fileType)) ? (
                           <Button
                             size="sm"
@@ -1161,6 +1209,13 @@ export function KnowledgeDocumentsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <input
+        ref={reuploadInputRef}
+        type="file"
+        className="hidden"
+        onChange={handleReuploadFile}
+      />
 
       <Dialog open={Boolean(previewTarget)} onOpenChange={(open) => (!open ? setPreviewTarget(null) : null)}>
         <DialogContent hideClose className={
