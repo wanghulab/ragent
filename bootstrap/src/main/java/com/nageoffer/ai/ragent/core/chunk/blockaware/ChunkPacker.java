@@ -21,6 +21,7 @@ import cn.hutool.core.util.IdUtil;
 import com.nageoffer.ai.ragent.core.chunk.VectorChunk;
 import com.nageoffer.ai.ragent.core.parser.model.AssetRef;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
@@ -230,6 +231,9 @@ public class ChunkPacker {
                 keep++;
             }
             prefix.subList(keep, prefix.size()).clear();
+        }
+        if(CollectionUtils.isEmpty(prefix)){
+            prefix = safePath(buffer.get(0));
         }
         return prefix;
     }
