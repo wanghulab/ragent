@@ -120,4 +120,11 @@ public class VectorChunk {
      * 例如 TableChunker 把 sheetName + 表头摘要写入此字段，LLM 看到切碎的表格行也有上下文
      */
     private String sectionContext;
+
+    /**
+     * 内容哈希（SHA-256），由 {@link blockaware.ChunkPacker} 在合并后计算
+     * 哈希输入 = content + outlinePath JSON，用于增量持久化时判断 chunk 是否已存在
+     * 为空时 {@link com.nageoffer.ai.ragent.knowledge.service.impl.KnowledgeDocumentServiceImpl} 回退到 content 单字段哈希
+     */
+    private String contentHash;
 }

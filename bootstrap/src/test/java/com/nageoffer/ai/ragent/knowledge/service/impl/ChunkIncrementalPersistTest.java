@@ -165,7 +165,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "alpha", 0), oldChunk("B", "beta", 1), oldChunk("C", "gamma", 2)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("alpha", 0), newChunk("beta", 1), newChunk("gamma", 2)));
+                List.of(newChunk("alpha", 0), newChunk("beta", 1), newChunk("gamma", 2))).chunkCount();
 
         assertThat(count).isEqualTo(3);
         verify(chunkEmbeddingService, never()).embed(anyList(), anyString());
@@ -183,7 +183,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "alpha", 0), oldChunk("B", "beta", 1), oldChunk("C", "gamma", 2)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("alpha", 0), newChunk("beta2", 1), newChunk("gamma", 2)));
+                List.of(newChunk("alpha", 0), newChunk("beta2", 1), newChunk("gamma", 2))).chunkCount();
 
         assertThat(count).isEqualTo(3);
         // 仅 beta2 走 embed + insert
@@ -207,7 +207,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "alpha", 0), oldChunk("B", "beta", 1), oldChunk("C", "gamma", 2)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("x", 0), newChunk("y", 1), newChunk("z", 2)));
+                List.of(newChunk("x", 0), newChunk("y", 1), newChunk("z", 2))).chunkCount();
 
         assertThat(count).isEqualTo(3);
         verify(knowledgeChunkService).deleteByIds(List.of("A", "B", "C"));
@@ -223,7 +223,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "alpha", 0), oldChunk("B", "beta", 1), oldChunk("C", "gamma", 2)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("alpha", 0), newChunk("x", 1), newChunk("beta", 2), newChunk("gamma", 3)));
+                List.of(newChunk("alpha", 0), newChunk("x", 1), newChunk("beta", 2), newChunk("gamma", 3))).chunkCount();
 
         assertThat(count).isEqualTo(4);
         // 新增仅 x
@@ -250,7 +250,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "same", 0), oldChunk("B", "same", 1)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("changed", 0), newChunk("same", 1)));
+                List.of(newChunk("changed", 0), newChunk("same", 1))).chunkCount();
 
         assertThat(count).isEqualTo(2);
         // i=1 命中 FIFO pop id=A 复用；id=B 未被 pop → 删除
@@ -275,7 +275,7 @@ class ChunkIncrementalPersistTest {
                 oldChunk("A", "same", 0), oldChunk("B", "same", 1)));
 
         int count = service.persistChunksIncrementally(COLLECTION, doc(),
-                List.of(newChunk("same", 0), newChunk("same", 1)));
+                List.of(newChunk("same", 0), newChunk("same", 1))).chunkCount();
 
         assertThat(count).isEqualTo(2);
         verify(knowledgeChunkService, never()).deleteByIds(anyList());

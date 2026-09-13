@@ -128,7 +128,9 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                 ? requestParam.getIndex()
                 : (latest != null ? latest.getChunkIndex() + 1 : 0);
 
-        String contentHash = ContentHashUtils.sha256Hex(content);
+        String contentHash = StringUtils.hasText(requestParam.getContentHash())
+                ? requestParam.getContentHash()
+                : ContentHashUtils.sha256Hex(content);
         int charCount = content.length();
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
         String embeddingModel = kbDO.getEmbeddingModel();
@@ -218,8 +220,9 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                     .docId(docId)
                     .chunkIndex(chunkIndex)
                     .content(content)
-                    .contentHash(ContentHashUtils.sha256Hex(content))
-                    .charCount(content.length())
+                    .contentHash(StringUtils.hasText(request.getContentHash())
+                            ? request.getContentHash()
+                            : ContentHashUtils.sha256Hex(content))
                     .tokenCount(resolveTokenCount(content))
                     .outlinePath(request.getOutlinePath())
                     .blockType(request.getBlockType())

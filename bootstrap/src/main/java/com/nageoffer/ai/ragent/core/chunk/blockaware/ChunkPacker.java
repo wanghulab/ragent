@@ -18,12 +18,15 @@
 package com.nageoffer.ai.ragent.core.chunk.blockaware;
 
 import cn.hutool.core.util.IdUtil;
+import cn.hutool.json.JSONUtil;
 import com.nageoffer.ai.ragent.core.chunk.VectorChunk;
 import com.nageoffer.ai.ragent.core.parser.model.AssetRef;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import org.springframework.stereotype.Component;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -95,8 +98,11 @@ public class ChunkPacker {
         flush(buffer, result);
 
         for (int i = 0; i < result.size(); i++) {
-            //chunk_hash去重，
-            result.get(i).setIndex(i);
+            VectorChunk c = result.get(i);
+            c.setIndex(i);
+            if (c.getContentHash() == null) {
+                c.setContentHash(computeContentHash(c));
+            }
         }
         return result;
     }
@@ -215,6 +221,7 @@ public class ChunkPacker {
                 .outlinePath(commonPrefix(buffer))
                 .sourceBlockIds(new ArrayList<>(sourceBlockIds))
                 .assets(assets)
+                .contentHash(computeContentHash(content.toString(), commonPrefix(buffer)))
                 .build();
     }
 
@@ -244,5 +251,19 @@ public class ChunkPacker {
 
     private static int contentLength(VectorChunk c) {
         return StringUtils.hasText(c.getContent()) ? c.getContent().length() : 0;
+    }
+
+    /**
+     * 计算 chunk 的内容哈希，输入 = content + outlinePath JSON
+     * 相同内容但不同 outlinePath 的 chunk 会产生不同哈希，视为不同 chunk
+     */
+    private static String computeContentHash(VectorChunk c) {
+        return computeContentHash(c.getContent(), c.getOutlinePath());
+    }
+
+    private static String computeContentHash(String content, List<String> outlinePath) {
+        String outlineJson = (outlinePath != null && !outlinePath.isEmpty()) ? JSONUtil.toJsonStr(outlinePath) : "";
+        String input = content + "|" + outlineJson;
+        return ContentHashUtils.sha256Hex(input.getBytes(StandardCharsets.UTF_8));
     }
 }

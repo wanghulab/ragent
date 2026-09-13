@@ -326,7 +326,6 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 ChunkProcessResult result = runChunkProcess(documentDO);
                 extractDuration = result.extractDuration();
                 chunkDuration = result.chunkDuration();
-                embedDuration = result.embedDuration();
                 chunkResults = result.chunks();
             }
 
@@ -334,8 +333,10 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
             long persistStart = System.currentTimeMillis();
             String collectionName = resolveCollectionName(documentDO.getKbId());
-            int savedCount = persistChunksIncrementally(collectionName, documentDO, chunkResults);
+            PersistIncrementalResult persistResult = persistChunksIncrementally(collectionName, documentDO, chunkResults);
             persistDuration = System.currentTimeMillis() - persistStart;
+            embedDuration = persistResult.embedDuration();
+            int savedCount = persistResult.chunkCount();
 
             long totalDuration = System.currentTimeMillis() - totalStartTime;
             updateChunkLog(chunkLog.getId(), DocumentStatus.SUCCESS.getCode(), savedCount,
@@ -393,7 +394,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
      * @param chunkResults   重新分块后的全量 chunk（含内容与位置）
      * @return 最终 chunk 总数
      */
-    int persistChunksIncrementally(String collectionName, KnowledgeDocumentDO documentDO, List<VectorChunk> chunkResults) {
+    PersistIncrementalResult persistChunksIncrementally(String collectionName, KnowledgeDocumentDO documentDO, List<VectorChunk> chunkResults) {
         String docId = documentDO.getId();
         return Optional.ofNullable(transactionOperations.execute(status -> {
             // 1. 加载旧 chunks（仅当前 doc），按 content_hash 索引为 FIFO 队列
@@ -412,7 +413,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
             for (int i = 0; i < chunkResults.size(); i++) {
                 VectorChunk vc = chunkResults.get(i);
-                String hash = ContentHashUtils.sha256Hex(vc.getContent());
+                String hash = vc.getContentHash() != null
+                        ? vc.getContentHash()
+                        : ContentHashUtils.sha256Hex(vc.getContent());
 
                 ArrayDeque<KnowledgeChunkDO> candidates = oldByHash.get(hash);
                 if (candidates != null && !candidates.isEmpty()) {
@@ -436,10 +439,13 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                     .filter(id -> !reuseIds.contains(id))
                     .collect(Collectors.toList());
 
-            // 4. 仅对新增 chunk 算 embedding
+            // 4. 仅对新增 chunk 算 embedding（去重后再 embed，避免重复 chunk 的 embedding 成本浪费）
+            long embedDuration = 0L;
             if (!toEmbed.isEmpty()) {
                 KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
+                long embedStart = System.currentTimeMillis();
                 chunkEmbeddingService.embed(toEmbed, kbDO.getEmbeddingModel());
+                embedDuration = System.currentTimeMillis() - embedStart;
             }
 
             // 5a. 删除（PG + 向量库）
@@ -456,6 +462,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                             req.setChunkId(vc.getChunkId());
                             req.setIndex(vc.getIndex());
                             req.setContent(vc.getContent());
+                            req.setContentHash(vc.getContentHash());
                             req.setOutlinePath(toJson(vc.getOutlinePath()));
                             req.setBlockType(vc.getBlockType());
                             return req;
@@ -489,8 +496,8 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                     .set(KnowledgeDocumentDO::getStatus, DocumentStatus.SUCCESS.getCode())
                     .eq(KnowledgeDocumentDO::getId, docId));
 
-            return chunkResults.size();
-        })).orElse(0);
+            return new PersistIncrementalResult(chunkResults.size(), embedDuration);
+        })).orElse(new PersistIncrementalResult(0, 0L));
     }
 
     private void updateChunkLog(String logId, String status, int chunkCount, long extractDuration,
@@ -513,12 +520,10 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
     /**
      * 使用分块策略处理文档，失败直接抛异常，由 runChunkTask 统一处理错误状态
-     * 4 阶段中的前 3 阶段：Extract → Chunk → Embed
+     * 2 阶段：Extract → Chunk（Embedding 移至 persistChunksIncrementally 去重后执行）
      */
     private ChunkProcessResult runChunkProcess(KnowledgeDocumentDO documentDO) {
         ChunkingMode chunkingMode = ChunkingMode.fromValue(documentDO.getChunkStrategy());
-        KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
-        String embeddingModel = kbDO.getEmbeddingModel();
         Map<String, Object> rawConfig = parseChunkConfig(documentDO.getChunkConfig());
         ChunkingOptions config = chunkingMode.createOptions(rawConfig);
         // 表格 block-aware 行上限（自由键，缺省走 TableChunker 默认）
@@ -573,22 +578,20 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                     parsed.blocks(), text, chunkingMode, config, rowsPerChunk);
             long chunkDuration = System.currentTimeMillis() - chunkStart;
 
-            long embedStart = System.currentTimeMillis();
-            chunkEmbeddingService.embed(chunks, embeddingModel);
-            long embedDuration = System.currentTimeMillis() - embedStart;
-
-            return new ChunkProcessResult(chunks, extractDuration, chunkDuration, embedDuration);
+            return new ChunkProcessResult(chunks, extractDuration, chunkDuration);
         } catch (Exception e) {
             throw new RuntimeException("文档内容提取或分块失败", e);
         }
     }
 
-    private record ChunkProcessResult(List<VectorChunk> chunks, long extractDuration, long chunkDuration,
-                                      long embedDuration) {
+    private record ChunkProcessResult(List<VectorChunk> chunks, long extractDuration, long chunkDuration) {
     }
 
     private record ProcessModeConfig(ProcessMode processMode, ChunkingMode chunkingMode, String chunkConfig,
                                      String pipelineId) {
+    }
+
+    private record PersistIncrementalResult(int chunkCount, long embedDuration) {
     }
 
     /**

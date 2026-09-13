@@ -84,6 +84,7 @@ public class KnowledgeChunkDO {
     /**
      * 章节层级路径（JSON 数组字符串），如 ["第3章", "3.2 销售分析"]
      */
+    @TableField(typeHandler = com.nageoffer.ai.ragent.knowledge.dao.handler.JsonbTypeHandler.class)
     private String outlinePath;
 
     /**
