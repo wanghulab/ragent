@@ -52,11 +52,15 @@ import com.nageoffer.ai.ragent.ingestion.util.MimeTypeDetector;
 import com.nageoffer.ai.ragent.rag.core.vector.VectorSpaceId;
 import com.nageoffer.ai.ragent.ingestion.service.IngestionPipelineService;
 import com.nageoffer.ai.ragent.ingestion.service.IngestionTaskService;
+import com.nageoffer.ai.ragent.ingestion.strategy.fetcher.LocalFileFetcher;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Path;
 
 import java.util.ArrayList;
 import java.util.Date;
@@ -70,6 +74,7 @@ import java.util.Set;
 /**
  * 数据摄入任务服务实现
  */
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class IngestionTaskServiceImpl implements IngestionTaskService {
@@ -95,9 +100,59 @@ public class IngestionTaskServiceImpl implements IngestionTaskService {
     public IngestionResult execute(IngestionTaskCreateRequest request) {
         Assert.notNull(request, () -> new ClientException("请求不能为空"));
         DocumentSource source = toSource(request.getSource());
+        // 本地目录导入：展开为单文件任务逐个执行
+        if (source.getType() == SourceType.FILE && LocalFileFetcher.isDirectory(source.getLocation())) {
+            IngestionResult result = executeDirectory(request.getPipelineId(), source, request.getVectorSpaceId());
+            putTaskSnapshot(result);
+            return result;
+        }
         IngestionResult result = executeInternal(request.getPipelineId(), source, null, null, request.getVectorSpaceId());
         putTaskSnapshot(result);
         return result;
+    }
+
+    /**
+     * 递归导入本地目录下的受支持文档，每个文件生成一个独立摄取任务
+     */
+    private IngestionResult executeDirectory(String pipelineId, DocumentSource dirSource, VectorSpaceId vectorSpaceId) {
+        List<Path> files = LocalFileFetcher.listDocumentFiles(Path.of(dirSource.getLocation()));
+        if (files.isEmpty()) {
+            throw new ClientException("目录下没有可导入的文档: " + dirSource.getLocation());
+        }
+        int success = 0;
+        int failed = 0;
+        String firstError = null;
+        IngestionResult lastSuccess = null;
+        for (Path file : files) {
+            DocumentSource fileSource = DocumentSource.builder()
+                    .type(SourceType.FILE)
+                    .location(file.toString())
+                    .fileName(file.getFileName().toString())
+                    .credentials(dirSource.getCredentials())
+                    .build();
+            try {
+                lastSuccess = executeInternal(pipelineId, fileSource, null, null, vectorSpaceId);
+                success++;
+            } catch (Exception e) {
+                failed++;
+                if (firstError == null) {
+                    firstError = file.getFileName() + ": " + e.getMessage();
+                }
+                log.error("目录导入单文件失败: {}", file, e);
+            }
+        }
+        String message = "目录导入完成: 共 " + files.size() + " 个文档, 成功 " + success + ", 失败 " + failed
+                + (firstError == null ? "" : "; 首个错误 [" + firstError + "]");
+        if (lastSuccess == null) {
+            throw new ClientException(message);
+        }
+        return IngestionResult.builder()
+                .taskId(lastSuccess.getTaskId())
+                .pipelineId(lastSuccess.getPipelineId())
+                .status(failed == 0 ? IngestionStatus.COMPLETED : IngestionStatus.FAILED)
+                .chunkCount(lastSuccess.getChunkCount())
+                .message(message)
+                .build();
     }
 
     @Override
