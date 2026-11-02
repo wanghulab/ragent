@@ -60,6 +60,7 @@ const STATUS_OPTIONS = [
 
 const SOURCE_OPTIONS = [
   { value: "file", label: "Local File" },
+  { value: "serverPath", label: "Local Path (服务器)" },
   { value: "url", label: "Remote URL" },
   { value: "feishu", label: "Feishu" }
 ];
@@ -201,7 +202,6 @@ const taskSchema = z
       });
     }
   });
-
 type TaskFormValues = z.infer<typeof taskSchema>;
 
 export function IngestionPage() {
@@ -1858,6 +1858,12 @@ function TaskDialog({ open, pipelineOptions, onOpenChange, onSubmit, onUpload }:
           locationHint: "支持本地文件路径或 file:// 协议",
           credentialsHint: ""
         };
+      case "serverPath":
+        return {
+          locationPlaceholder: "F:\\github\\ragent\\data\\help-center\\product\\B2B服务",
+          locationHint: "服务器本地文件或目录路径；目录将递归导入其中受支持的文档（需在 allowed-roots 白名单内）",
+          credentialsHint: ""
+        };
       case "feishu":
         return {
           locationPlaceholder: "https://open.feishu.cn/...",
@@ -1949,7 +1955,11 @@ function TaskDialog({ open, pipelineOptions, onOpenChange, onSubmit, onUpload }:
         form.setError("location", { message: "请输入来源地址" });
         return;
       }
-      const normalizedType = values.sourceType ? values.sourceType.toUpperCase() : values.sourceType;
+      const normalizedType = values.sourceType === "serverPath"
+        ? "FILE"
+        : values.sourceType
+          ? values.sourceType.toUpperCase()
+          : values.sourceType;
       const payload: IngestionTaskCreatePayload = {
         pipelineId: values.pipelineId,
         source: {
@@ -1974,7 +1984,7 @@ function TaskDialog({ open, pipelineOptions, onOpenChange, onSubmit, onUpload }:
       <DialogContent className="max-h-[90vh] overflow-y-auto sidebar-scroll sm:max-w-[720px]">
         <DialogHeader>
           <DialogTitle>新建通道任务</DialogTitle>
-          <DialogDescription>支持 Local File / URL / Feishu 来源，Local File 会直接上传文件</DialogDescription>
+          <DialogDescription>支持 Local File 上传 / Local Path 服务器路径（目录递归导入）/ URL / Feishu 来源</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form className="space-y-4" onSubmit={form.handleSubmit(handleSubmit)}>
