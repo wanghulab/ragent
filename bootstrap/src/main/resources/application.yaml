@@ -226,7 +226,7 @@ ai:
     tiers:
       fast:
         candidates: [ qwen-flash, qwen-plus]
-        timeout-ms: 5000
+        timeout-ms: 30000
       standard:
         candidates: [ qwen-plus, qwen3-max]
         timeout-ms: 30000
