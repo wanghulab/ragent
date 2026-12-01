@@ -47,3 +47,20 @@ resources/docker/graphrag/.env
 ### Tmp Out ###
 .output/
 docs/temp
+
+### Tool junk ###
+bash.exe.stackdump
+__pycache__/
+*.pyc
+
+### Diagram editor temp files ###
+*.drawio.dtmp
+*.drawio.bkp
+
+### Local data & secrets ###
+# 本地知识库语料（体积大，不入库）
+data/
+data.rar
+data.zip
+# 含 API Key 的导出文件
+assets/*.csv
