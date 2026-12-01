@@ -19,6 +19,25 @@ package com.nageoffer.ai.ragent.knowledge.dao.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeDocumentDO;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 
 public interface KnowledgeDocumentMapper extends BaseMapper<KnowledgeDocumentDO> {
+
+    /**
+     * 按 KB + document_hash 精确查询未删除文档，用于上传去重。
+     * 唯一索引 uk_kb_doc_hash 保证最多命中一行。
+     */
+    @Select("SELECT * FROM t_knowledge_document WHERE kb_id = #{kbId} "
+            + "AND document_hash = #{documentHash} AND deleted = 0 LIMIT 1")
+    KnowledgeDocumentDO selectByKbAndHash(@Param("kbId") String kbId,
+                                          @Param("documentHash") String documentHash);
+
+    /**
+     * 按 KB + doc_name 精确查询未删除文档，用于同文件名校验（更新场景）。
+     */
+    @Select("SELECT * FROM t_knowledge_document WHERE kb_id = #{kbId} "
+            + "AND doc_name = #{docName} AND deleted = 0 LIMIT 1")
+    KnowledgeDocumentDO selectByKbAndDocName(@Param("kbId") String kbId,
+                                              @Param("docName") String docName);
 }

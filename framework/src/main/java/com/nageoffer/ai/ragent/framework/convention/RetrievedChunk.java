@@ -98,4 +98,16 @@ public class RetrievedChunk {
      * 检索后由元数据富化补齐 未富化时为 null
      */
     private String docName;
+
+    /**
+     * 章节层级路径（JSON 数组字符串），如 ["第3章", "3.2 销售分析"]
+     * 检索后由元数据富化补齐 未富化时为 null
+     */
+    private String outlinePath;
+
+    /**
+     * 块类型：HEADING / PARAGRAPH / TABLE / IMAGE / CODE / LIST
+     * 检索后由元数据富化补齐 未富化时为 null
+     */
+    private String blockType;
 }

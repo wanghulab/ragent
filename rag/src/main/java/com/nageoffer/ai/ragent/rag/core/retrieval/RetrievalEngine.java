@@ -31,6 +31,7 @@ import com.nageoffer.ai.ragent.rag.dto.SubQuestionIntent;
 import com.nageoffer.ai.ragent.rag.trace.KnowledgeSearchSpans;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public class RetrievalEngine {
     private final ContextFormatter contextFormatter;
     private final PromptTemplateLoader templateLoader;
     private final MultiChannelRetrievalEngine multiChannelRetrievalEngine;
+    @Qualifier("ragContextExecutor")
     private final Executor ragContextExecutor;
 
     @RagTraceNode(name = "retrieval-engine", type = "RETRIEVE")

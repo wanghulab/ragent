@@ -83,6 +83,16 @@ public interface KnowledgeDocumentService {
     void update(String docId, KnowledgeDocumentUpdateRequest requestParam);
 
     /**
+     * 重新上传文档文件（替换现有文件并重新分块）
+     *
+     * @param docId        文档 ID
+     * @param requestParam 上传请求参数
+     * @param file         新文件
+     * @return 更新后的文档视图对象
+     */
+    KnowledgeDocumentVO reupload(String docId, KnowledgeDocumentUploadRequest requestParam, MultipartFile file);
+
+    /**
      * 分页查询文档
      *
      * @param kbId         知识库 ID

@@ -26,6 +26,7 @@ import com.nageoffer.ai.ragent.rag.core.rewrite.RewriteResult;
 import com.nageoffer.ai.ragent.rag.trace.KnowledgeSearchSpans;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -44,6 +45,7 @@ import static com.nageoffer.ai.ragent.rag.enums.IntentKind.SYSTEM;
 public class IntentResolver {
 
     private final IntentClassifier intentClassifier;
+    @Qualifier("intentClassifyExecutor")
     private final Executor intentClassifyExecutor;
 
     @RagTraceNode(name = "intent-resolve", type = "INTENT")

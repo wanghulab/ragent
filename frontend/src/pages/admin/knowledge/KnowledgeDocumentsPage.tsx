@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Check, ChevronDown, ChevronRight, FileUp, FileImage, Info, PlayCircle, RefreshCw, Trash2, Pencil, FileBarChart, X, Eye, MoreHorizontal, FileText, FileSpreadsheet, Link as LinkIcon, Download } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, FileUp, FileImage, Info, PlayCircle, RefreshCw, Trash2, Pencil, FileBarChart, X, Eye, MoreHorizontal, FileText, FileSpreadsheet, Link as LinkIcon, Download, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -32,6 +32,7 @@ import {
   startDocumentChunk,
   uploadDocument,
   getIngestionSpecSchema,
+  reuploadDocument,
   getChunkLogsPage,
   fetchDocumentFile
 } from "@/services/knowledgeService";
@@ -382,6 +383,9 @@ export function KnowledgeDocumentsPage() {
   const [logData, setLogData] = useState<PageResult<KnowledgeDocumentChunkLog> | null>(null);
   const [logLoading, setLogLoading] = useState(false);
   const [previewTarget, setPreviewTarget] = useState<KnowledgeDocument | null>(null);
+  const [reuploadTarget, setReuploadTarget] = useState<KnowledgeDocument | null>(null);
+  const [reuploading, setReuploading] = useState(false);
+  const reuploadInputRef = useRef<HTMLInputElement>(null);
 
   const documents = pageData?.records || [];
   const [pipelineMap, setPipelineMap] = useState<Map<string, string>>(new Map());
@@ -673,6 +677,41 @@ export function KnowledgeDocumentsPage() {
     setPreviewTarget(doc);
   };
 
+  const handleReuploadClick = (doc: KnowledgeDocument) => {
+    setReuploadTarget(doc);
+    reuploadInputRef.current?.click();
+  };
+
+  const handleReuploadFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !reuploadTarget) return;
+    setReuploading(true);
+    try {
+      const result = await reuploadDocument(
+        String(reuploadTarget.id),
+        file,
+        reuploadTarget.processMode ?? undefined,
+        reuploadTarget.chunkStrategy ?? undefined,
+        reuploadTarget.chunkConfig ?? undefined,
+        reuploadTarget.pipelineId ? String(reuploadTarget.pipelineId) : undefined
+      );
+      if (result.deduplicated) {
+        toast.info("当前文档为最新版本，无需更新");
+      } else {
+        toast.success("文档更新成功，请重新分块");
+        await loadDocuments(current, statusFilter, keyword);
+      }
+      setReuploadTarget(null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "文档更新失败"));
+    } finally {
+      setReuploading(false);
+      if (reuploadInputRef.current) {
+        reuploadInputRef.current.value = "";
+      }
+    }
+  };
+
   const handleDownload = async (doc: KnowledgeDocument) => {
     try {
       const buffer = await fetchDocumentFile(String(doc.id));
@@ -903,6 +942,15 @@ export function KnowledgeDocumentsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleReuploadClick(doc)}
+                          disabled={reuploading}
+                        >
+                          <Upload className="h-4 w-4 mr-1" />
+                          更新
+                        </Button>
                         {isPreviewableType(doc.fileType) ? (
                           <Button
                             size="sm"
@@ -997,7 +1045,12 @@ export function KnowledgeDocumentsPage() {
         onOpenChange={setUploadOpen}
         onSubmit={async (payload) => {
           if (!kbId) return;
-          await uploadDocument(kbId, payload);
+          const result = await uploadDocument(kbId, payload);
+          if (result.deduplicated) {
+            // 内容 hash 命中已存在文档，静默跳过：不刷新列表（无新增数据）
+            toast.info(`文件已存在，已跳过${result.deduplicatedFromDocId ? `（文档ID: ${result.deduplicatedFromDocId}）` : ""}`);
+            return;
+          }
           toast.success("上传成功");
           setUploadOpen(false);
           setCurrent(1);
@@ -1251,6 +1304,13 @@ export function KnowledgeDocumentsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <input
+        ref={reuploadInputRef}
+        type="file"
+        className="hidden"
+        onChange={handleReuploadFile}
+      />
 
       <Dialog open={Boolean(previewTarget)} onOpenChange={(open) => (!open ? setPreviewTarget(null) : null)}>
         <DialogContent hideClose className={

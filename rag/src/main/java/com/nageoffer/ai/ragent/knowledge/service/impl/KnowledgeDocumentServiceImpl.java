@@ -44,6 +44,7 @@ import com.nageoffer.ai.ragent.framework.context.UserContext;
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.framework.exception.ServiceException;
 import com.nageoffer.ai.ragent.framework.mq.producer.MessageQueueProducer;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import com.nageoffer.ai.ragent.ingestion.dao.entity.IngestionPipelineDO;
 import com.nageoffer.ai.ragent.ingestion.dao.mapper.IngestionPipelineMapper;
 import com.nageoffer.ai.ragent.ingestion.domain.context.IngestionContext;
@@ -84,6 +85,7 @@ import com.nageoffer.ai.ragent.rag.util.DisplayType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
@@ -147,6 +149,22 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
         SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
         validateSourceAndSchedule(sourceType, requestParam);
+
+        // document_hash 计算与去重拦截（仅 FILE 类型；URL 内容可能变化，不去重）
+        String documentHash = null;
+        if (SourceType.FILE == sourceType && file != null && !file.isEmpty()) {
+            try {
+                documentHash = ContentHashUtils.sha256Hex(file.getBytes());
+            } catch (java.io.IOException e) {
+                throw new ClientException("计算文件指纹失败：" + e.getMessage());
+            }
+            KnowledgeDocumentDO existing = documentMapper.selectByKbAndHash(kbId, documentHash);
+            if (existing != null) {
+                log.info("上传去重命中 - kbId:{}, hash:{}, existingDocId:{}", kbId, documentHash, existing.getId());
+                return deduplicatedVO(existing);
+            }
+        }
+
         // 摄取配置的校验排在存文件之前：它只看请求参数，而一旦落了对象再抛异常，
         // 存储里就留下一个没有文档指向它的孤儿。纯校验一律前置到第一个副作用之前
         ProcessModeConfig modeConfig = resolveProcessModeConfig(requestParam);
@@ -166,6 +184,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .fileType(stored.getDetectedType())
                 .mimeType(stored.getMimeType())
                 .fileSize(stored.getSize())
+                .documentHash(documentHash)
                 .status(DocumentStatus.PENDING.getCode())
                 .sourceType(sourceType.getValue())
                 .sourceLocation(SourceType.URL == sourceType ? StrUtil.trimToNull(requestParam.getSourceLocation()) : null)
@@ -177,11 +196,108 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .createdBy(UserContext.getUsername())
                 .updatedBy(UserContext.getUsername())
                 .build();
-        documentMapper.insert(documentDO);
+        // 并发冲突兜底：唯一索引 uk_kb_doc_hash 拦截同时上传的同内容文件
+        try {
+            documentMapper.insert(documentDO);
+        } catch (DuplicateKeyException e) {
+            log.info("上传并发去重命中 - kbId:{}, hash:{}", kbId, documentHash);
+            fileStorageService.deleteByUrl(stored.getUrl());
+            KnowledgeDocumentDO racer = documentMapper.selectByKbAndHash(kbId, documentHash);
+            Assert.notNull(racer, () -> new ClientException("文件已被并发上传但无法定位已存在记录"));
+            return deduplicatedVO(racer);
+        }
         bizChangeLogContext.put(String.valueOf(documentDO.getId()), null, documentDO);
         bizChangeLogContext.putName(documentDO.getDocName());
 
         return toVO(documentDO);
+    }
+
+    /**
+     * 去重命中时的返回：标记 deduplicated 并指回已存在的文档
+     */
+    private KnowledgeDocumentVO deduplicatedVO(KnowledgeDocumentDO existing) {
+        KnowledgeDocumentVO vo = toVO(existing);
+        vo.setDeduplicated(true);
+        vo.setDeduplicatedFromDocId(existing.getId());
+        return vo;
+    }
+
+    @Override
+    public KnowledgeDocumentVO reupload(String docId, KnowledgeDocumentUploadRequest requestParam, MultipartFile file) {
+        KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
+        Assert.notNull(documentDO, () -> new ClientException("文档不存在"));
+
+        if (DocumentStatus.RUNNING.getCode().equals(documentDO.getStatus())) {
+            throw new ClientException("文档正在分块中，无法更新");
+        }
+
+        KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
+        Assert.notNull(kbDO, () -> new ClientException("所属知识库不存在"));
+
+        SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
+        String documentHash = null;
+        if (file != null && !file.isEmpty()) {
+            try {
+                documentHash = ContentHashUtils.sha256Hex(file.getBytes());
+            } catch (java.io.IOException e) {
+                throw new ClientException("计算文件指纹失败：" + e.getMessage());
+            }
+        }
+
+        // 文件字节完全一致：不重复存对象、不重置状态，直接回显去重标记
+        if (documentHash != null && documentHash.equals(documentDO.getDocumentHash())) {
+            KnowledgeDocumentVO vo = toVO(documentDO);
+            vo.setDeduplicated(true);
+            vo.setDeduplicatedFromDocId(docId);
+            return vo;
+        }
+
+        return handleReUpload(kbDO, documentDO, sourceType, requestParam, file, documentHash);
+    }
+
+    /**
+     * 同名文档换内容：原地替换文件与指纹，状态回退到 pending 等待重新分块
+     */
+    private KnowledgeDocumentVO handleReUpload(KnowledgeBaseDO kbDO,
+                                               KnowledgeDocumentDO existingDoc,
+                                               SourceType sourceType,
+                                               KnowledgeDocumentUploadRequest requestParam,
+                                               MultipartFile file,
+                                               String documentHash) {
+        String docId = existingDoc.getId();
+        String oldFileUrl = existingDoc.getFileUrl();
+
+        StoredFileDTO stored = resolveStoredFile(kbDO.getCollectionName(), sourceType, requestParam.getSourceLocation(), file);
+        if (!parserRegistry.canParse(stored.getMimeType())) {
+            fileStorageService.deleteByUrl(stored.getUrl());
+            throw new ClientException("暂不支持的文件类型：" + stored.getDetectedType());
+        }
+
+        LambdaUpdateWrapper<KnowledgeDocumentDO> updateWrapper = Wrappers.lambdaUpdate(KnowledgeDocumentDO.class)
+                .eq(KnowledgeDocumentDO::getId, docId)
+                .set(KnowledgeDocumentDO::getFileUrl, stored.getUrl())
+                .set(KnowledgeDocumentDO::getFileType, stored.getDetectedType())
+                .set(KnowledgeDocumentDO::getMimeType, stored.getMimeType())
+                .set(KnowledgeDocumentDO::getFileSize, stored.getSize())
+                .set(KnowledgeDocumentDO::getDocumentHash, documentHash)
+                .set(KnowledgeDocumentDO::getStatus, DocumentStatus.PENDING.getCode())
+                .set(KnowledgeDocumentDO::getUpdatedBy, UserContext.getUsername());
+        documentMapper.update(updateWrapper);
+
+        if (oldFileUrl != null && !oldFileUrl.equals(stored.getUrl())) {
+            try {
+                fileStorageService.deleteByUrl(oldFileUrl);
+            } catch (Exception e) {
+                log.warn("删除旧存储文件失败, docId={}, oldFileUrl={}", docId, oldFileUrl, e);
+            }
+        }
+
+        bizChangeLogContext.put(docId, existingDoc, documentMapper.selectById(docId));
+        bizChangeLogContext.putName(existingDoc.getDocName());
+
+        KnowledgeDocumentVO vo = toVO(documentMapper.selectById(docId));
+        vo.setStatus(DocumentStatus.PENDING.getCode());
+        return vo;
     }
 
     @Override

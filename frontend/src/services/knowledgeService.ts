@@ -33,6 +33,10 @@ export interface KnowledgeDocument {
   createTime?: string | null;
   updateTime?: string | null;
   chunksEdited?: boolean | null;
+  /** true 表示本次上传因内容 hash 命中被跳过（文件已存在） */
+  deduplicated?: boolean;
+  /** deduplicated=true 时指向已存在文档的 id */
+  deduplicatedFromDocId?: string | null;
 }
 
 export interface KnowledgeChunk {
@@ -280,6 +284,36 @@ export const updateDocument = async (docId: string, data: {
   scheduleCron?: string;
 }): Promise<void> => {
   await api.put(`/knowledge-base/docs/${docId}`, data);
+};
+
+export const reuploadDocument = async (
+  docId: string,
+  file: File,
+  processMode?: string,
+  chunkStrategy?: string,
+  chunkConfig?: string,
+  pipelineId?: string
+): Promise<KnowledgeDocument> => {
+  const formData = new FormData();
+  formData.append("sourceType", "file");
+  formData.append("file", file);
+  if (processMode) {
+    formData.append("processMode", processMode);
+  }
+  if (chunkStrategy) {
+    formData.append("chunkStrategy", chunkStrategy);
+  }
+  if (chunkConfig) {
+    formData.append("chunkConfig", chunkConfig);
+  }
+  if (pipelineId) {
+    formData.append("pipelineId", pipelineId);
+  }
+  return api.post<KnowledgeDocument, KnowledgeDocument>(`/knowledge-base/docs/${docId}/upload`, formData, {
+    headers: {
+      "Content-Type": "multipart/form-data"
+    }
+  });
 };
 
 export const startDocumentChunk = async (docId: string): Promise<void> => {

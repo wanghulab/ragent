@@ -61,7 +61,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.util.StringUtils;
 
-import cn.hutool.crypto.SecureUtil;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -133,7 +133,9 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
                 ? requestParam.getIndex()
                 : (latest != null ? latest.getChunkIndex() + 1 : 0);
 
-        String contentHash = SecureUtil.sha256(content);
+        String contentHash = StringUtils.hasText(requestParam.getContentHash())
+                ? requestParam.getContentHash()
+                : ContentHashUtils.sha256Hex(content);
         int charCount = content.length();
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
         String embeddingModel = kbDO.getEmbeddingModel();
@@ -202,7 +204,7 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
         }
 
         chunkDO.setContent(newContent);
-        chunkDO.setContentHash(SecureUtil.sha256(newContent));
+        chunkDO.setContentHash(ContentHashUtils.sha256Hex(newContent));
         chunkDO.setCharCount(newContent.length());
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
         String embeddingModel = kbDO.getEmbeddingModel();
@@ -440,6 +442,37 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
         chunkMapper.delete(new LambdaQueryWrapper<KnowledgeChunkDO>().eq(KnowledgeChunkDO::getDocId, docId));
     }
 
+    @Override
+    public List<KnowledgeChunkDO> listDOByDocId(String docId) {
+        return chunkMapper.selectList(
+                Wrappers.lambdaQuery(KnowledgeChunkDO.class)
+                        .eq(KnowledgeChunkDO::getDocId, docId)
+                        .orderByAsc(KnowledgeChunkDO::getChunkIndex)
+        );
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteByIds(List<String> chunkIds) {
+        if (CollUtil.isEmpty(chunkIds)) {
+            return;
+        }
+        chunkMapper.deleteBatchIds(chunkIds);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void batchUpdateChunkIndex(List<KnowledgeChunkDO> chunks) {
+        if (CollUtil.isEmpty(chunks)) {
+            return;
+        }
+        for (KnowledgeChunkDO c : chunks) {
+            chunkMapper.update(Wrappers.lambdaUpdate(KnowledgeChunkDO.class)
+                    .set(KnowledgeChunkDO::getChunkIndex, c.getChunkIndex())
+                    .eq(KnowledgeChunkDO::getId, c.getId()));
+        }
+    }
+
     // ==================== 私有方法 ====================
 
     /**
@@ -492,5 +525,20 @@ public class KnowledgeChunkServiceImpl implements KnowledgeChunkService {
             return 0;
         }
         return tokenCounterService.countTokens(content);
+    }
+
+    /**
+     * 将 JSON 数组字符串解析为 List<String>，空值返回空列表
+     */
+    private static List<String> parseJsonList(String json) {
+        if (!StringUtils.hasText(json)) {
+            return List.of();
+        }
+        try {
+            return cn.hutool.json.JSONUtil.toList(json, String.class);
+        } catch (Exception e) {
+            log.warn("解析 JSON 列表失败: {}", json, e);
+            return List.of();
+        }
     }
 }

@@ -23,6 +23,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.nageoffer.ai.ragent.core.chunk.model.EmbeddedChunk;
+import com.nageoffer.ai.ragent.knowledge.dao.entity.KnowledgeChunkDO;
 import com.nageoffer.ai.ragent.framework.exception.ClientException;
 import com.nageoffer.ai.ragent.rag.config.RAGDefaultProperties;
 import io.milvus.v2.client.MilvusClientV2;
@@ -171,6 +172,51 @@ public class MilvusVectorStoreService implements VectorStoreService {
                 collectionName, chunkIds.size(), resp.getDeleteCnt());
     }
 
+    @Override
+    public void indexChunks(String collectionName, String docId, List<EmbeddedChunk> chunks) {
+        if (chunks == null || chunks.isEmpty()) {
+            return;
+        }
+        // 增量场景：不做文档级前置删除，仅追加新 chunk（复用 indexDocumentChunks 的行组装逻辑）
+        final int dim = ragDefaultProperties.getDimension();
+        List<float[]> vectors = extractVectors(chunks, dim);
+
+        List<JsonObject> rows = new ArrayList<>(chunks.size());
+        for (int i = 0; i < chunks.size(); i++) {
+            EmbeddedChunk chunk = chunks.get(i);
+
+            String content = chunk.content() == null ? "" : chunk.content();
+            if (content.length() > 65535) {
+                content = content.substring(0, 65535);
+            }
+
+            JsonObject row = new JsonObject();
+            row.addProperty("id", chunk.chunkId());
+            row.addProperty("collection_name", collectionName);
+            row.addProperty("content", content);
+            row.add("metadata", buildMetadata(docId, chunk));
+            row.add("embedding", toJsonArray(vectors.get(i)));
+
+            rows.add(row);
+        }
+
+        InsertReq req = InsertReq.builder()
+                .collectionName(sharedCollection())
+                .data(rows)
+                .build();
+
+        InsertResp resp = milvusClient.insert(req);
+        log.info("Milvus 增量写入 chunk 向量索引成功, collection={}, docId={}, rows={}",
+                collectionName, docId, resp.getInsertCnt());
+    }
+
+    @Override
+    public void updateChunksMetadata(String collectionName, List<KnowledgeChunkDO> chunks) {
+        // Milvus 无原生 partial-update：需先查旧 embedding 再整行 upsert（多一次读，spec §10 开放问题）
+        // 项目默认 pgvector，Milvus 增量路径暂不启用，先显式失败避免静默不一致
+        throw new UnsupportedOperationException("Milvus updateChunksMetadata 待实现（增量 chunk 更新暂不支持 Milvus 后端）");
+    }
+
     private List<float[]> extractVectors(List<EmbeddedChunk> chunks, int expectedDim) {
         List<float[]> vectors = new ArrayList<>(chunks.size());
         for (EmbeddedChunk chunk : chunks) {
@@ -206,6 +252,9 @@ public class MilvusVectorStoreService implements VectorStoreService {
         // collection_name 已提升为顶层标量字段，不再冗余写入 metadata
         metadata.addProperty("doc_id", docId);
         metadata.addProperty("chunk_index", chunk.index());
+        if (chunk.metadata().outlinePath() != null && !chunk.metadata().outlinePath().isEmpty()) {
+            metadata.add("outline_path", GSON.toJsonTree(chunk.metadata().outlinePath()));
+        }
         return metadata;
     }
 

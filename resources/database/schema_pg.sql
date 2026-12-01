@@ -197,6 +197,7 @@ CREATE TABLE t_knowledge_document (
     schedule_cron    VARCHAR(64),
     ingestion_spec   JSONB,
     pipeline_id      VARCHAR(20),
+    document_hash    VARCHAR(64),
     created_by       VARCHAR(20)   NOT NULL,
     updated_by       VARCHAR(20),
     create_time      TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -204,6 +205,8 @@ CREATE TABLE t_knowledge_document (
     deleted          SMALLINT      NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_kb_id ON t_knowledge_document (kb_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_kb_doc_hash ON t_knowledge_document (kb_id, document_hash);
+CREATE INDEX idx_document_hash ON t_knowledge_document (document_hash);
 COMMENT ON TABLE t_knowledge_document IS '知识库文档表';
 
 CREATE TABLE t_knowledge_chunk (
@@ -216,6 +219,8 @@ CREATE TABLE t_knowledge_chunk (
     char_count     INTEGER,
     token_count    INTEGER,
     embedding_text TEXT,
+    outline_path   JSONB,
+    block_type     VARCHAR(16),
     enabled        SMALLINT    NOT NULL DEFAULT 1,
     created_by     VARCHAR(20) NOT NULL,
     updated_by     VARCHAR(20),
@@ -224,6 +229,7 @@ CREATE TABLE t_knowledge_chunk (
     deleted        SMALLINT    NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_doc_id ON t_knowledge_chunk (doc_id);
+CREATE INDEX idx_chunk_content_hash ON t_knowledge_chunk (content_hash);
 COMMENT ON TABLE t_knowledge_chunk IS '知识库文档分块表';
 
 CREATE TABLE t_knowledge_document_chunk_log (
@@ -718,6 +724,7 @@ COMMENT ON COLUMN t_knowledge_document.schedule_enabled IS '是否启用定时�
 COMMENT ON COLUMN t_knowledge_document.schedule_cron IS '定时表达式';
 COMMENT ON COLUMN t_knowledge_document.ingestion_spec IS '文档级摄取配置：解析档位 + 分块预算';
 COMMENT ON COLUMN t_knowledge_document.pipeline_id IS 'Pipeline ID';
+COMMENT ON COLUMN t_knowledge_document.document_hash IS '文件字节 SHA-256，KB 内去重键';
 COMMENT ON COLUMN t_knowledge_document.created_by IS '创建人';
 COMMENT ON COLUMN t_knowledge_document.updated_by IS '修改人';
 COMMENT ON COLUMN t_knowledge_document.create_time IS '创建时间';

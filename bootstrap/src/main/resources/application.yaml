@@ -17,7 +17,7 @@ spring:
     type: com.zaxxer.hikari.HikariDataSource
     username: postgres
     password: postgres
-    url: jdbc:postgresql://127.0.0.1:5432/ragent?client_encoding=UTF8
+    url: jdbc:postgresql://sop-18:5432/ragent?client_encoding=UTF8
     hikari:
       connection-timeout: 5000
       idle-timeout: 600000
@@ -28,7 +28,7 @@ spring:
 
   data:
     redis:
-      host: 127.0.0.1
+      host: sop-18
       port: 6379
       password: 123456
 
@@ -76,12 +76,16 @@ agent:
     environment:
 
 rag:
+  ingestion:
+    local-file:
+      allowed-roots: F:\github\ragent\data  # 本地文件导入白名单（逗号分隔多个根目录），留空不限制
+
   storage:
     type: s3
     kb-bucket: ragent-sources
     asset-bucket: ragent-assets
     s3:
-      endpoint: http://localhost:9000
+      endpoint: http://sop-18:9002
       access-key: rustfsadmin
       secret-key: rustfsadmin
       region: us-east-1
@@ -213,14 +217,9 @@ rag:
 
 ai:
   providers:
-    ollama:
-      url: http://localhost:11434
-      endpoints:
-        chat: /v1/chat/completions
-        embedding: /v1/embeddings
     bailian:
       url: https://dashscope.aliyuncs.com
-      api-key: ${BAILIAN_API_KEY:}
+      api-key: sk-ws-H.ERPLLRY.haax.MEMCIDtkHMWQSM8c0b30gm1z6-qvf7yBFUDimgQkJyiSXvrGAh9gL30EWvf1q9k-Vt3SQTSCAAEn1F3D7E7Wp8WsdqCV
       endpoints:
         chat: /compatible-mode/v1/chat/completions
         rerank: /api/v1/services/rerank/text-rerank/text-rerank
@@ -308,8 +307,8 @@ ai:
 
     tiers:
       fast:
-        candidates: [ qwen-flash, qwen-plus, qwen3-local ]
-        timeout-ms: 5000
+        candidates: [ qwen-flash, qwen-plus]
+        timeout-ms: 30000
       standard:
         candidates: [ qwen3.8, qwen-plus, deepseek-flash, qwen3-local ]
         timeout-ms: 120000
@@ -325,24 +324,23 @@ ai:
         model: text-embedding-v4
         dimension: ${rag.default.dimension}
         priority: 1
-      - id: qwen-emb-local
-        provider: ollama
-        model: qwen3-embedding:8b-fp16
+      - id: bge-m3
+        provider: bailian
+        model: BAAI/bge-m3
         dimension: ${rag.default.dimension}
         priority: 2
-      - id: text-embedding-3-large
-        provider: aihubmix
-        model: text-embedding-3-large
-        dimension: ${rag.default.dimension}
-        priority: 3
 
   rerank:
     default-model: qwen3-rerank
     candidates:
+      - id: bge-rerank-v2-m3
+        provider: siliconflow
+        model: BAAI/bge-reranker-v2-m3
+        priority: 1
       - id: qwen3-rerank
         provider: bailian
         model: qwen3-rerank
-        priority: 1
+        priority: 2
       - id: rerank-noop
         provider: noop
         model: noop

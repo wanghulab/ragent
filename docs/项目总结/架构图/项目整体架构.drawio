@@ -1,0 +1,276 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.5 Chrome/126.0.6478.183 Electron/31.3.0 Safari/537.36" version="24.7.5">
+  <diagram name="Ragent" id="LtDp_MBbPKEfR2Xh_bTt">
+    <mxGraphModel dx="1436" dy="968" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-1" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1320" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-2" value="感知层 (Frontend)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#82B366;" vertex="1" parent="1">
+          <mxGeometry x="60" y="50" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-3" value="ChatPage SSE流式对话" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="100" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-4" value="Admin后台 知识库/意图/流水线" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="270" y="100" width="180" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-5" value="Trace链路 Dashboard大盘" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="480" y="100" width="170" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-6" value="DocPreview 文档预览" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="680" y="100" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-7" value="React + TypeScript + SSE" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="920" y="100" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-8" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="260" width="1320" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-9" value="接入层 (Controller)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#6C8EBF;" vertex="1" parent="1">
+          <mxGeometry x="60" y="270" width="250" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-10" value="RAGChatController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="80" y="320" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-11" value="ConversationController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="260" y="320" width="155" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-12" value="KnowledgeBaseController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="445" y="320" width="160" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-13" value="IntentTreeController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="635" y="320" width="150" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-14" value="RagTraceController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="815" y="320" width="140" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-15" value="Ingestion/User/Auth/Dashboard" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="390" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-16" value="Sa-Token + RateLimiter + DemoMode" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="390" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-17" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="500" width="1320" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-18" value="应用服务层 (Service)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#D6B656;" vertex="1" parent="1">
+          <mxGeometry x="60" y="510" width="250" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-19" value="RAGChatService (对话主流程)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="560" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-20" value="memory-&gt;rewrite-&gt;intent-&gt;retrieve-&gt;guidance-&gt;streamChat" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="280" y="560" width="520" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-21" value="KnowledgeBase/Doc/Chunk 管理+定时调度" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="630" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-22" value="IngestionPipeline/Task 流水线管理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="335" y="630" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-23" value="Dashboard/User/ChangeLog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="590" y="630" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-24" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="740" width="1320" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-25" value="核心引擎层 (bootstrap/core)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#9673A6;" vertex="1" parent="1">
+          <mxGeometry x="60" y="750" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-26" value="文档解析 DocumentParserSelector MinerU/Excel/MD/CSV/Tika" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="800" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-27" value="分块 BlockAwareChunkerDispatcher Heading/Paragraph/Table/Image/Code/List + ChunkPacker" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="350" y="800" width="280" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-28" value="Embedding ChunkEmbeddingService embeddingText优先 hash diff增量复用" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="670" y="800" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-29" value="输出: List&lt;Block&gt; -&gt; List&lt;VectorChunk&gt; -&gt; List&lt;VectorChunk&gt;(带embedding)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=9;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="60" y="890" width="860" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-30" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9673A6;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-26" target="QaNc4tT1EDMyLhBGVSSf-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-31" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9673A6;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-27" target="QaNc4tT1EDMyLhBGVSSf-28">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-32" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1020" width="1320" height="440" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-33" value="领域服务层 (bootstrap/rag)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#B85450;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1030" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-34" value="意图路由 IntentResolver QueryRewrite子问题拆分 LLM叶子节点打分 IntentTree可配置树" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1080" width="250" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-35" value="四通道并行检索 MultiChannelRetrievalEngine" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1080" width="250" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-36" value="VectorSearchChannel PGVector向量检索 意图定向/全局检索" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="360" y="1125" width="180" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-37" value="KeywordSearchChannel ES BM25关键词" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1125" width="160" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-38" value="GraphSearchChannel LightRAG图谱" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="740" y="1125" width="150" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-39" value="WebSearchChannel You.com联网" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="910" y="1125" width="150" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-40" value="后置处理链 (顺序执行)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1200" width="200" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-41" value="Order1: 去重 Deduplication" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="280" y="1200" width="150" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-42" value="Order5: RRF融合+截断 Fusion" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1200" width="160" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-43" value="Order10: 模型精排 Rerank" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="630" y="1200" width="160" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-44" value="Order20: 元数据富化 Metadata" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="810" y="1200" width="160" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-45" value="向量存储 VectorStoreService PgVectorStoreService GraphSyncingVectorStoreService(装饰器)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1270" width="320" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-46" value="全链路可观测 StreamChatTraceRunner @RagTraceNode AOP t_rag_trace_run+node" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="430" y="1270" width="290" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-47" value="摄入流水线 IngestionEngine fetcher-&gt;parser-&gt;chunker-&gt;enricher-&gt;enhancer-&gt;indexer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="770" y="1270" width="290" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-48" value="三段漏斗: recallBudget(20) -&gt; candidateLimit -&gt; contextTopK(10)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=9;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1380" width="520" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-49" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1500" width="1320" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-50" value="基础设施层 (infra-ai)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#1A5CC8;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1510" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-51" value="多模型路由 ModelSelector候选排序 ModelRoutingExecutor fallback ModelHealthStore断路器" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=10;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1560" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-52" value="首包探测 LlmFirstPacketProbe StreamAsyncExecutor 超时取消+fallback" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="340" y="1560" width="220" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-53" value="Chat 档位FAST/STANDARD/DEEP BaiLian/SiliconFlow/Ollama" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="600" y="1560" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-54" value="Embedding qwen-emb-8b/bge-m3" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="810" y="1560" width="150" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-55" value="Rerank qwen3-rerank/bge-rerank" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="990" y="1560" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-56" value="VLM 图片描述/多模态" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=9;" vertex="1" parent="1">
+          <mxGeometry x="1180" y="1560" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-57" value="百炼(阿里) / SiliconFlow / Ollama / AIHubMix -- 统一OpenAI兼容接口" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D4E1F5;strokeColor=#1A5CC8;fontSize=10;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1670" width="500" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-58" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1780" width="1320" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-59" value="通用框架层 (framework)" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1790" width="300" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-60" value="UserContext" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="1835" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-61" value="Result/Results" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="200" y="1835" width="110" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-62" value="TraceContext" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="330" y="1835" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-63" value="幂等消/发" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1835" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-64" value="RocketMQ" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="560" y="1835" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-65" value="Redis序列化" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="670" y="1835" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-66" value="异常体系" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="790" y="1835" width="90" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-67" value="Convention ChatMessage/RetrievedChunk/..." style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="900" y="1835" width="250" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-68" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;strokeWidth=2;opacity=30;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1930" width="1320" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-69" value="数据存储层 + 外部服务" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=top;whiteSpace=wrap;rounded=0;fontSize=16;fontStyle=1;fontColor=#333333;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1940" width="350" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-70" value="PostgreSQL 业务表+pgvector+trace" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="1990" width="170" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-71" value="Redis 意图树缓存/Session 限流/分布式锁" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="260" y="1990" width="160" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-72" value="Elasticsearch 关键词索引/BM25" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="450" y="1990" width="150" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-73" value="MinIO 文件存储/图片附件" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="630" y="1990" width="150" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-74" value="Milvus(可选) 向量存储" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="810" y="1990" width="130" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-75" value="LightRAG :9621 知识图谱" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="2065" width="150" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-76" value="MinerU 云端 文档解析" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="240" y="2065" width="140" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-77" value="You.com API 联网搜索" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="410" y="2065" width="140" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-78" value="MCP Server :8080 工具" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="580" y="2065" width="130" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-79" value="百炼/SiliconFlow/Ollama/AIHubMix LLM·Embedding·Rerank·VLM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E6E6E6;strokeColor=#333333;fontSize=10;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="2065" width="300" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-80" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-1" target="QaNc4tT1EDMyLhBGVSSf-8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-81" value="HTTP / SSE" style="edgeLabel;html=1;align=center;verticalAlign=middle;fontSize=9;fontColor=#666666;" vertex="1" connectable="0" parent="QaNc4tT1EDMyLhBGVSSf-80">
+          <mxGeometry x="-0.1" relative="1" as="geometry">
+            <mxPoint x="-10" y="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-82" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-8" target="QaNc4tT1EDMyLhBGVSSf-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-83" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-17" target="QaNc4tT1EDMyLhBGVSSf-24">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-84" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-24" target="QaNc4tT1EDMyLhBGVSSf-32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-85" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-32" target="QaNc4tT1EDMyLhBGVSSf-49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-86" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-49" target="QaNc4tT1EDMyLhBGVSSf-58">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-87" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#666666;strokeWidth=2;" edge="1" parent="1" source="QaNc4tT1EDMyLhBGVSSf-58" target="QaNc4tT1EDMyLhBGVSSf-68">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="QaNc4tT1EDMyLhBGVSSf-88" value="模块依赖: bootstrap -&gt; infra-ai -&gt; framework (单向, 无循环)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=10;fontColor=#999999;fontStyle=2;" vertex="1" parent="1">
+          <mxGeometry x="420" y="2140" width="400" height="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

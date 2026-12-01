@@ -90,6 +90,17 @@ public class KnowledgeChunkDO {
     private String embeddingText;
 
     /**
+     * 章节层级路径（JSON 数组字符串），如 ["第3章", "3.2 销售分析"]
+     */
+    @TableField(typeHandler = com.nageoffer.ai.ragent.framework.database.JsonbTypeHandler.class)
+    private String outlinePath;
+
+    /**
+     * 块类型：HEADING / PARAGRAPH / TABLE / IMAGE / CODE / LIST
+     */
+    private String blockType;
+
+    /**
      * 是否启用 0：禁用 1：启用
      */
     private Integer enabled;

@@ -39,4 +39,20 @@ public class KnowledgeChunkCreateRequest {
      * 分块 ID
      */
     private String chunkId;
+
+    /**
+     * 章节层级路径（JSON 数组字符串），如 ["第3章", "3.2 销售分析"]
+     */
+    private String outlinePath;
+
+    /**
+     * 块类型：HEADING / PARAGRAPH / TABLE / IMAGE / CODE / LIST
+     */
+    private String blockType;
+
+    /**
+     * 内容哈希（SHA-256），由 ChunkPacker 在合并后预计算，输入 = content + outlinePath JSON
+     * 为空时由 KnowledgeChunkServiceImpl 回退到 content 单字段哈希
+     */
+    private String contentHash;
 }

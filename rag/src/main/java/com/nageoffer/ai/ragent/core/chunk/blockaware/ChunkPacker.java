@@ -21,9 +21,12 @@ import com.nageoffer.ai.ragent.core.chunk.model.ChunkBudget;
 import com.nageoffer.ai.ragent.core.chunk.model.ChunkDraft;
 import com.nageoffer.ai.ragent.core.chunk.model.ChunkMetadata;
 import com.nageoffer.ai.ragent.core.parser.model.AssetRef;
+import com.nageoffer.ai.ragent.framework.util.ContentHashUtils;
 import org.springframework.stereotype.Component;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -272,4 +275,5 @@ public class ChunkPacker {
     private static int contentLength(ChunkDraft draft) {
         return StringUtils.hasText(draft.content()) ? draft.content().length() : 0;
     }
+
 }

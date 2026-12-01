@@ -1,0 +1,695 @@
+<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.7.5 Chrome/126.0.6478.183 Electron/31.3.0 Safari/537.36" version="24.7.5" pages="6">
+  <diagram id="ingestion" name="1-RAG向量库离线构建">
+    <mxGraphModel dx="2074" dy="1196" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="管理端创建摄入任务&#xa;IngestionTaskController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" parent="1" vertex="1">
+          <mxGeometry x="320" y="40" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="IngestionTaskServiceImpl" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="320" y="130" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="加载流水线定义 PipelineDefinition&#xa;(DB: ingestion_pipeline_node)" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="320" y="210" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="IngestionEngine.execute&#xa;校验 DAG 无环 / 找起始节点" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="320" y="300" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="FetcherNode 拉取文档" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="390" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="E1" value="HttpUrlFetcher" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="390" width="180" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="E2" value="FeishuFetcher" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="640" y="390" width="180" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="ParserNode 解析" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="470" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F1" value="Tika&#xa;(PDF/DOCX/PPT/HTML)" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="20" y="550" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F2" value="CommonMark AST&#xa;(Markdown)" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="250" y="550" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F3" value="CSV / Excel&#xa;结构化解析" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="480" y="550" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="F4" value="MinerU&#xa;(复杂 PDF / 图片)" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="710" y="550" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="ChunkerNode 分块" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="640" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="G1" value="块感知&#xa;标题/代码/表格/列表/图片" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="20" y="720" width="230" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="G3" value="结构感知&#xa;Structure-aware" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="580" y="720" width="200" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="EnhancerNode 增强&#xa;(LLM 生成补充信息)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="810" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="EnricherNode 富化&#xa;(LLM 生成元数据/摘要)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="900" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="IndexerNode 索引写入" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" parent="1" vertex="1">
+          <mxGeometry x="320" y="990" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="EmbeddingClient 向量化" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" parent="1" vertex="1">
+          <mxGeometry x="320" y="1070" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="L" value="向量存储后端?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="1" vertex="1">
+          <mxGeometry x="350" y="1150" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="M" value="PostgreSQL + pgvector" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" parent="1" vertex="1">
+          <mxGeometry x="150" y="1270" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="N" value="Milvus" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;" parent="1" vertex="1">
+          <mxGeometry x="510" y="1270" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="O" value="GraphSyncingVectorStoreService&#xa;同步写入 LightRAG 知识图谱" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;" parent="1" vertex="1">
+          <mxGeometry x="110" y="1480" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="P" value="KeywordSyncingVectorStoreService&#xa;同步写入 ES 关键词索引" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;" parent="1" vertex="1">
+          <mxGeometry x="490" y="1510" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="Q" value="记录 NodeLog&#xa;任务状态 COMPLETED" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="790" y="1270" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="eAB" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="A" target="B" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="B" target="C" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCD" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="C" target="D" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="D" target="E" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEE1" value="HTTP URL" parent="1" source="E" target="E1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEE2" value="飞书文档" parent="1" source="E" target="E2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEF" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="E" target="F" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFF1" parent="1" source="F" target="F1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFF2" parent="1" source="F" target="F2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFF3" parent="1" source="F" target="F3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFF4" parent="1" source="F" target="F4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFG" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="F" target="G" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGG1" parent="1" source="G" target="G1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGG2" parent="1" source="G" target="G2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGG3" parent="1" source="G" target="G3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGH" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="G2" target="H" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHI" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="H" target="I" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIJ" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="I" target="J" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eJK" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="J" target="K" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eKL" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="K" target="L" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLM" value="pg" parent="1" source="L" target="M" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLN" value="milvus" parent="1" source="L" target="N" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eMO" parent="1" source="M" target="O" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eMP" parent="1" source="M" target="P" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eNO" parent="1" source="N" target="O" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eNP" parent="1" source="N" target="P" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eJQ" value="节点执行日志" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" parent="1" source="J" target="Q" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="Xn3_yErGBxX1E25oErVU-1" value="" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G" target="G2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="430" y="680" as="sourcePoint" />
+            <mxPoint x="430" y="810" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="G2" value="固定大小&#xa;Fixed-size" style="rounded=0;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="330" y="720" width="200" height="40" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="chat" name="2-问答到回答流程">
+    <mxGraphModel dx="2074" dy="1196" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="用户提问 (SSE 请求)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" parent="1" vertex="1">
+          <mxGeometry x="340" y="30" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="RAGChatServiceImpl" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="340" y="110" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="FairDistributedRateLimiter&#xa;分布式限流 / SSE 推送排队位次" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="340" y="190" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="StreamChatPipeline.execute" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" parent="1" vertex="1">
+          <mxGeometry x="340" y="280" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="loadMemory&#xa;ConversationMemoryService 加载会话历史" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="340" y="360" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="rewriteQuery&#xa;QueryRewriteService 指代消解 + 拆分子问题" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="340" y="450" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="resolveIntents&#xa;IntentResolver 意图树分类&#xa;DefaultIntentClassifier (LLM)" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="340" y="540" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="歧义检测&#xa;IntentGuidanceService" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="1" vertex="1">
+          <mxGeometry x="360" y="640" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="直接流式输出澄清话术&#xa;(短路返回)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" parent="1" vertex="1">
+          <mxGeometry x="60" y="660" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="全部系统级意图?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="1" vertex="1">
+          <mxGeometry x="360" y="770" width="180" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="streamSystemResponse&#xa;执行 McpToolExecutor&#xa;(问候 / MCP 工具, 短路)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" parent="1" vertex="1">
+          <mxGeometry x="60" y="790" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="L" value="RetrievalEngine&#xa;多通道并行检索" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" parent="1" vertex="1">
+          <mxGeometry x="340" y="900" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="M1" value="VectorSearchChannel&#xa;pgvector / Milvus" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="20" y="1000" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="M2" value="KeywordSearchChannel&#xa;ES" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="260" y="1000" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="M3" value="GraphSearchChannel&#xa;LightRAG" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="500" y="1000" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="M4" value="WebSearchChannel&#xa;YouCom" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="740" y="1000" width="200" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="N1" value="DeduplicationPostProcessor&#xa;去重" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="350" y="1210" width="210" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="N2" value="FusionPostProcessor&#xa;RRF 融合" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="360" y="1330" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="N3" value="RerankPostProcessor&#xa;重排" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="360" y="1480" width="190" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="N4" value="MetadataEnrichmentPostProcessor&#xa;元数据富化" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="345" y="1600" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="O" value="检索结果为空?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" parent="1" vertex="1">
+          <mxGeometry x="375" y="1740" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="P" value="兜底回复 (短路)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" parent="1" vertex="1">
+          <mxGeometry x="60" y="1760" width="180" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="Q" value="Prompt 组装&#xa;RAGPromptService + 模板" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="345" y="1860" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="R" value="RoutingLLMService 选模型&#xa;Tier 优先级 + ModelHealthStore 熔断" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="345" y="1950" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="S" value="LlmFirstPacketProbe 首包探测&#xa;失败经 ProbeStreamBridge 无感切换" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="345" y="2040" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="T" value="流式 LLM 输出&#xa;StreamCallback 到 SseEmitterSender" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" parent="1" vertex="1">
+          <mxGeometry x="345" y="2130" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="U" value="SourcesAssembler 附引用来源" style="rounded=1;whiteSpace=wrap;html=1;" parent="1" vertex="1">
+          <mxGeometry x="345" y="2220" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="V" value="消息/摘要持久化&#xa;+ RagTrace 链路记录" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="345" y="2300" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eAB" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="A" target="B" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="B" target="C" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCD" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="C" target="D" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="D" target="E" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEF" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="E" target="F" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFG" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="F" target="G" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGH" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="G" target="H" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHI" value="需澄清" parent="1" source="H" target="I" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHJ" value="明确" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="H" target="J" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eJK" value="是" parent="1" source="J" target="K" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eJL" value="否" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="J" target="L" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLM1" parent="1" source="L" target="M1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLM2" parent="1" source="L" target="M2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLM3" parent="1" source="L" target="M3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLM4" parent="1" source="L" target="M4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eM1N1" parent="1" source="M1" target="N1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eM2N1" parent="1" source="M2" target="N1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eM3N1" parent="1" source="M3" target="N1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eM4N1" parent="1" source="M4" target="N1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eN1N2" parent="1" source="N1" target="N2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eN2N3" parent="1" source="N2" target="N3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eN3N4" parent="1" source="N3" target="N4" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eN4O" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="N4" target="O" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOP" value="是" parent="1" source="O" target="P" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eOQ" value="否" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="O" target="Q" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eQR" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="Q" target="R" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eRS" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="R" target="S" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eST" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="S" target="T" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eTU" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="T" target="U" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eUV" style="edgeStyle=orthogonalEdgeStyle;" parent="1" source="U" target="V" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="routing" name="3-模型路由与熔断">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1000" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="调用方&#xa;(RAG 流水线 / 摄入节点)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="30" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="RoutingLLMService&#xa;按 capability + Tier 优先级取候选" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="120" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="ModelSelector&#xa;候选列表按 Tier 排序" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="210" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="ModelRoutingExecutor.executeWithFallback&#xa;遍历候选" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="290" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="client 存在?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="380" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="熔断放行?&#xa;ModelHealthStore.allowCall" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="490" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="调用 ChatClient&#xa;(BaiLian / AIHubMix / SiliconFlow / Ollama)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="610" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="markSuccess&#xa;成功计数复位" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="380" y="710" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="返回结果" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="380" y="790" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="markFailure&#xa;连续失败达阈值 熔断 OPEN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="700" y="610" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="RemoteException&#xa;全部候选失败" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="700" y="380" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="L" value="下一个候选" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="760" y="490" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="M" value="流式场景: LlmFirstPacketProbe 首包探测&#xa;超时/失败 经 ProbeStreamBridge 无感切换下一候选" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="60" y="610" width="260" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="N" value="熔断状态机&#xa;CLOSED -(连续失败 N 次)-&gt; OPEN -(冷却期到)-&gt; HALF_OPEN&#xa;HALF_OPEN -(探测成功)-&gt; CLOSED / -(失败)-&gt; OPEN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="380" width="260" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="eAB" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="B">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCD" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="D" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eE1" value="是" edge="1" parent="1" source="E" target="F">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEL" value="否" edge="1" parent="1" source="E" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLF" value="否(跳过)" edge="1" parent="1" source="F" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFG" value="是" edge="1" parent="1" source="F" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGH" value="成功" edge="1" parent="1" source="G" target="H">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGJ" value="异常" edge="1" parent="1" source="G" target="J">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eJL" value="fallback" edge="1" parent="1" source="J" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLK" value="候选耗尽" edge="1" parent="1" source="L" target="K">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHI" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="H" target="I">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGM" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="G" target="M">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFN" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="F" target="N">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ratelimit" name="4-分布式公平限流">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1000" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="acquire(AcquireRequest)&#xa;SSE 请求进入" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="30" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="setEntryMarker&#xa;写入 entry 存活标记(带 TTL)&#xa;先于入队, 防僵尸误判" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="120" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="ZADD 入队&#xa;RScoredSortedSet(queue)&#xa;score = seq 单调递增 (FIFO 公平)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="220" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="tryAcquireIfReady&#xa;Lua(queue_claim_atomic) 原子出队&#xa;+ RPermitExpirableSemaphore.tryAcquire" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="320" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="抢到 permit?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="420" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="Ticket = GRANTED&#xa;回调放行, 执行业务" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="380" y="530" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="scheduleQueuePoll&#xa;定时轮询 + PollNotifier 合并唤醒" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="420" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="RTopic notify 跨实例 Pub/Sub&#xa;permit 释放时广播唤醒" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="700" y="520" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="等待期间: SSE 推送排队位次" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="320" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="Ticket 状态机 (CAS 单点)&#xa;PENDING -&gt; GRANTED / TIMED_OUT / CANCELLED&#xa;终态互斥, 回调最多一次" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="420" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="超时 maxWaitMillis -&gt; TIMED_OUT&#xa;客户端断开 -&gt; CANCELLED + ZREM 出队" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="630" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="L" value="业务完成 / lease 到期&#xa;RPermitExpirableSemaphore 自动过期防死锁" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="380" y="730" width="220" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="eAB" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="B">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="B" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCD" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="D" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEF" value="是" edge="1" parent="1" source="E" target="F">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEG" value="否" edge="1" parent="1" source="E" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGD" value="重试 claim" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHG" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="H" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIG" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="I" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEJ" style="edgeStyle=orthogonalEdgeStyle;dashed=1;" edge="1" parent="1" source="E" target="J">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFK" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F" target="K">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFL" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eLH" value="释放广播" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="L" target="H">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="intent" name="5-意图识别与意图树">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1000" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="意图树构建 (离线)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="30" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="DB: intent_node 表&#xa;(管理端意图树页面维护)" style="shape=cylinder3;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;" vertex="1" parent="1">
+          <mxGeometry x="60" y="110" width="200" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="B2" value="IntentTreeFactory&#xa;代码内建三级: DOMAIN / CATEGORY / TOPIC" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="110" width="240" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="IntentTreeCacheManager&#xa;IntentNodeRegistry 节点缓存" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="190" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="运行时 (在线)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="290" width="220" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="IntentResolver.resolve&#xa;逐个处理改写拆分后的子问题" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="370" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="DefaultIntentClassifier&#xa;LLM 分类 (带节点 description + examples)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="460" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="NodeScoreFilters&#xa;置信度阈值过滤 / TopK" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="380" y="550" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="输出 SubQuestionIntent&#xa;(子问题 -&gt; 节点打分列表)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="380" y="640" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="歧义? (多节点低置信)" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="730" width="180" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="IntentGuidanceService&#xa;输出澄清追问 (短路)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="750" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="isSystemOnly?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="400" y="850" width="180" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="L" value="系统级响应&#xa;问候 / McpToolExecutor (短路)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="860" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="M" value="取节点 kbId 定向检索&#xa;(缩小知识库范围)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="380" y="960" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" edge="1" parent="1" source="B" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eB2C" edge="1" parent="1" source="B2" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCD" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="C" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="D" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEF" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="E" target="F">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFG" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGH" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G" target="H">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHI" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="H" target="I">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIJ" value="是" edge="1" parent="1" source="I" target="J">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIK" value="否" edge="1" parent="1" source="I" target="K">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eKL" value="是" edge="1" parent="1" source="K" target="L">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eKM" value="否" edge="1" parent="1" source="K" target="M">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="memory" name="6-会话记忆与摘要">
+    <mxGraphModel dx="1000" dy="800" grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1000" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="A" value="loadAndAppend&#xa;(问答流水线记忆加载阶段)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="30" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="B" value="DefaultConversationMemoryService.load&#xa;memoryLoadExecutor 线程池并行" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="120" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="C" value="loadLatestSummary&#xa;(JDBC 摘要表, 失败降级 null)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="120" y="220" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="D" value="loadHistory&#xa;(JDBC 消息表, 失败降级空列表)" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="220" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="E" value="attachSummary 合并&#xa;摘要置顶 + 近期历史消息" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="380" y="320" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="F" value="返回 history 给流水线&#xa;(供查询改写 / Prompt 组装)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="380" y="410" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="G" value="回答完成后 (异步)&#xa;memorySummaryExecutor 线程池" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="380" y="510" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="H" value="历史条数超阈值?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="600" width="160" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="I" value="ConversationMemorySummaryService&#xa;LLM 生成对话摘要" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;" vertex="1" parent="1">
+          <mxGeometry x="380" y="710" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="J" value="摘要持久化&#xa;折叠旧历史, 下次加载走摘要" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="380" y="800" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="K" value="跳过" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="615" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="eAB" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="A" target="B">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBC" edge="1" parent="1" source="B" target="C">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eBD" edge="1" parent="1" source="B" target="D">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eCE" edge="1" parent="1" source="C" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eDE" edge="1" parent="1" source="D" target="E">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eEF" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="E" target="F">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eFG" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="F" target="G">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eGH" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="G" target="H">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHI" value="是" edge="1" parent="1" source="H" target="I">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eHK" value="否" edge="1" parent="1" source="H" target="K">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="eIJ" style="edgeStyle=orthogonalEdgeStyle;" edge="1" parent="1" source="I" target="J">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
