@@ -9,19 +9,22 @@
 
 | 组件 | 位置 | 状态 | 结论 |
 |---|---|---|---|
-| PostgreSQL | sop-18:5432 | 连通，schema 已升级 | 已补 `mime_type` 等列（见 B1） |
+| PostgreSQL | sop-18:5432 | 连通，schema 已升级 | 已补 `mime_type` 等列（见 B1）；261202 又补了 3 个漏跑的升级脚本 |
 | Redis | sop-18:6379 | 连通 | 正常 |
 | RocketMQ | sop-18:9876 / 10911 | 已升级到 5.3.2 | 事务消息验证通过（见 B2） |
-| MinIO (S3) | sop-18:9002 | 连通，两个桶已就绪 | `ragent-sources` / `ragent-assets` 自动创建成功 |
-| **Embedding 凭据** | — | **不可用** | 见 B5，是当前唯一卡点 |
-| Elasticsearch | sop-18:9200 | 连通，**无 IK 插件** | `ik_max_word` 不可用，关键词通道会失败 |
+| MinIO (S3) | sop-18:9002 | 连通，两个桶已就绪 | 后端在开发机运行，`endpoint` 必须写 sop-18，写 localhost 会启动失败（见 B6） |
+| **Embedding 凭据** | 百炼 text-embedding-v3 | **可用（1024 维）** | 见 B5，SiliconFlow 无 key，改用百炼并在代码里补了缺失的客户端 |
+| Elasticsearch | sop-18:9200 | 连通，**无 IK 插件** | `ik_max_word` 不可用；阶段 2 先用 `standard` 分析器跑对照 |
 | LightRAG / Neo4j | sop-18:9621 / 7474 | **未部署** | 阶段 4 无法开始 |
-| 后端 | localhost:9090 | 已启动，登录正常 | `admin` / `admin` |
-| 前端 | localhost:5173 | 已启动，代理正常 | 代理 `/api` → 9090 |
+| 后端 | localhost:9090 | 已启动，登录正常 | `admin` / `admin`；用 `java -jar bootstrap/target/bootstrap-0.0.1-SNAPSHOT.jar` 起 |
+| 前端 | localhost:5173 | 未启动 | 代理 `/api` → 9090 |
 
 ---
 
-## 二、阻塞清单（按修复顺序，前两个不修就无法入库）
+## 二、阻塞清单
+
+> 状态速览：B1 ✅ · B2 ✅ · B5 ✅ · B6 ✅ ｜ B3 部分可用（无 IK，降级 standard 先行）｜ B4 ❌ 待部署
+> 261202 的结论：**入库链路与检索基线已经跑通**，剩下 B3/B4 都属于"能力叠加"，不影响现有实验。
 
 ### B1. 数据库 schema 落后于代码 ★最高优先级 —— ✅ 已修复
 
@@ -35,6 +38,17 @@
 - 验证：分块日志出现 `解析完成 ... mime=text/x-web-markdown 解析器=Markdown blocks=62`
 
 > 若后续仍报缺列，按 `resources/database/README.md` 约定继续跑 `upgrades/v1.1.0/` 里剩余脚本。
+
+**261202 补充**：B1 当时只跑了 `260730_ingestion_kernel.sql`，库里还缺三处，已补跑：
+- `260722_02_message_recommendation_context.sql`：`t_message` 的 `recommended_questions` / `retrieved_chunks` / `reply_to_message_id` / `message_status`
+- `260725_intent_multi_collections.sql`：`t_intent_node.collection_names`（**影响最大的一个**）
+- `260803_agent_profile.sql`：`t_agent_profile` / `t_agent_prompt` 两张表
+
+> 为什么 `collection_names` 最要紧：缺列时 `IntentNodeMapper` 查询直接抛 SQL 异常，`IntentResolver`
+> 只打一条 ERROR「子问题意图分类失败，降级为空意图」就继续跑——检索照常返回结果，但意图收窄完全失效。
+> **这类"缺列但链路不报错"的故障最容易被误读成检索效果差**，查基线前先扫一遍日志里的 SQL 异常。
+
+> 含 `$prompt$` 美元引用的脚本不能用「按分号切分」的方式执行，会切碎字符串；本次用 JDBC 整文件 execute 提交。
 
 ### B2. RocketMQ 事务消息不兼容 —— ✅ 已修复
 
@@ -66,34 +80,52 @@ sop-18 的 ES 是 **8.11.0**，`_cat/plugins` 为空。配置要求 `ik_max_word
 
 `resources/docker/graphrag/lightrag-neo4j-stack.compose.yml` 是现成的编排，部署后把 `rag.graph.lightrag.base-url` 指向它。
 
-### B5. Embedding 无可用凭据 ★当前卡点
+### B5. Embedding 无可用凭据 —— ✅ 已解决（改用百炼 text-embedding-v3，1024 维）
 
-**现象**：分块跑到 embedding 阶段失败：
-```
-All Embedding model candidates failed: siliconflow API密钥缺失
-```
+**原现象**：分块跑到 embedding 阶段失败 `All Embedding model candidates failed: siliconflow API密钥缺失`。
 
-**根因**：`ai.embedding` 的两个候选都不可用：
+**261202 实测**（直接打百炼 `/compatible-mode/v1/embeddings`，逐模型验证）：
 
-| 候选 | provider | 状态 |
+| 候选 | 结果 | 结论 |
 |---|---|---|
-| `qwen-emb-8b`（默认，priority 1） | siliconflow | **key 未配置**（`${SILICONFLOW_API_KEY:}` 为空） |
-| `bge-m3`（priority 2） | bailian | **该 key 无权访问 `BAAI/bge-m3`**（model_not_found） |
+| siliconflow `Qwen/Qwen3-Embedding-8B` | 环境变量/配置文件均无 key | 不可用 |
+| bailian `text-embedding-v4`（1536 维） | `AllocationQuota.FreeTierOnly`（免费额度耗尽），1024 维也一样 | 不可用 |
+| bailian `text-embedding-v3`（≤1024 维） | ✅ 可用 | **采用** |
+| bailian `BAAI/bge-m3` | 404 `model_not_found` | 不可用 |
+| bailian `text-embedding-v2`（1536 维） | 可用，但单条上限约 2048 token | 备选（见下） |
 
-补充事实：
-- 百炼 `text-embedding-v4` 免费额度已耗尽
-- 百炼 `text-embedding-v3` 最大只支持 **1024 维**，而库表是 `vector(1536)`
-- 库里已有 **105 条 1536 维向量**，说明历史上用过可用的 embedding（当时配过 key）
+**还发现一个代码缺陷**：`infra-ai` 原来只有 ollama / siliconflow / aihubmix 三个 EmbeddingClient，配置里写
+`provider: bailian` 的候选在运行期根本找不到客户端。已新增
+`infra-ai/.../infra/embedding/BailianEmbeddingClient.java`，并在 `application.yaml` 给 bailian 补
+`endpoints.embedding: /compatible-mode/v1/embeddings`——**这是"百炼通道一直失败"的真正原因，不是 key 的问题**。
 
-**修复选项**：
+**采用了什么**：`rag.default.dimension: 1024` + 百炼 `text-embedding-v3`，并执行
+`upgrades/v1.1.0/261202_embedding_dim_1024.sql` 把 `t_knowledge_vector.embedding` 迁到 `vector(1024)`。
 
-| 方案 | 操作 | 代价 |
-|---|---|---|
-| **A（推荐）** | 配 `SILICONFLOW_API_KEY` 环境变量，或直接填 `ai.providers.siliconflow.api-key` | 无，与配置和 LightRAG 的 embedding-model 完全对齐 |
-| B | 改用百炼 `text-embedding-v3` + 1024 维 | 需改 `rag.default.dimension: 1024`、改 `t_knowledge_vector.embedding` 为 `vector(1024)`、重建向量表、重灌已有数据 |
-| C | 百炼充值开通 `text-embedding-v4` | 需付费，且要确认其支持 1536 维 |
+**代价（都要知道）**：
+1. 旧 105 条 1536 维向量无法转换，已备份到 `t_knowledge_vector_bak1536` 后清空；这批向量对应的模型已不可用，本来也算不出来。
+2. 向量空间从 Qwen3-Embedding-8B 换成 text-embedding-v3，**中文语义检索质量会有差距**（v3 是通用多语种模型，不是专门的中文强化版）。
+3. 阶段 4 的 LightRAG 也要把 `EMBEDDING_DIM` 设成 1024，否则图谱通道的向量语义和主链路不一致。
+4. 日后若拿到 SiliconFlow key 想换回 1536：改 `rag.default.dimension` + 重建向量列 + **全部重新向量化**。
+   所以这个决定**必须在阶段 6 全量入库（9143 篇）之前定稿**，全量之后再换代价极大。
 
-> 注意：embedding 模型一旦确定不要随意更换——换模型等于换向量空间，已有向量必须全部重算。
+**为什么没选 text-embedding-v2（1536 维、免迁移）**：它单条只支持约 2048 token，而当时库里遗留分块
+p95 已到 5425 字符、最大 7360 字符，约三分之一会直接报错；要么截断（静默丢内容），要么按维度迁移。
+本次迁移后新分块被切成最大 1600 字符（block-aware 分块器的实际表现），所以**事后看 v2 也能跑通 markdown**，
+但 PDF/Word 走 MinerU 时单块可能更长，v3 的 8192 token 上限更稳。
+
+### B6. MinIO endpoint 写成 localhost 导致后端启动即失败 —— ✅ 已修复
+
+后端跑在开发机上，MinIO 在 sop-18，而 `application.yaml` 里 `rag.storage.s3.endpoint` 是
+`http://localhost:9002` → `storageInitializer` 初始化时 `Connection refused`，Spring 容器直接启动失败：
+
+```
+Error creating bean with name 'storageInitializer'
+Caused by: SdkClientException: Unable to execute HTTP request: Connect to localhost:9002 failed: Connection refused
+```
+
+已改为 `http://sop-18:9002`。**判断口径**：`spring.datasource.url` 用的是 `sop-18`，MinIO 却写 `localhost`，
+两处不一致就是信号。
 
 ---
 
@@ -116,28 +148,62 @@ All Embedding model candidates failed: siliconflow API密钥缺失
 | 验收 | 能说出「改写的 query 是什么 / 命中哪个意图 / 召回几条 / 各通道各贡献几条 / 耗时多少」 |
 | 代码 | `bootstrap/.../rag/service/pipeline/StreamChatPipeline.java`（一次请求的完整链路） |
 
-### 阶段 1：单文档跑通 + 建立基线（1 天）
+### 阶段 1：单文档跑通 + 建立基线 —— ✅ 已完成（261202）
 
 | 项 | 内容 |
 |---|---|
 | 目标 | 单文档完整走通 upload → chunk → 检索；拿到第一份基线数字 |
 | 前置 | **B1、B2 必须修完** |
 | 操作 | `.\scripts\ingest-one-doc.ps1 -FilePath "data\help-center\product\产品数据管理\研发物料.md" -KbName "learn-demo" -CollectionName "learn_demo"` |
-| 验收 | 文档状态变 `success`，`chunkCount > 0`；`/rag/eval` 能召回该文档的 chunk |
-| 记录 | chunk 数、分块耗时、检索耗时、召回条数 |
+| 验收 | ✅ 文档状态 `success`，`chunkCount=10`；`/rag/eval` 能召回该文档的 chunk |
+| 记录 | 见下表 |
 | 代码 | `KnowledgeDocumentServiceImpl`（上传与分块编排）、`IngestionEngine`（节点 DAG） |
+
+**单文档实测（研发物料.md，24.1 KB / 281 行）**：
+
+| 项 | 数值 |
+|---|---|
+| 分块耗时 | 1.7 s（异步：upload 落对象存储 → 投 MQ → 消费端分块） |
+| chunk 数 | 10 |
+| chunk 字符数 | 最小 566 / 平均 942 / 最大 1600 |
+| 检索耗时 | 705 ms（含改写 + 意图 + 向量召回 + RRF + rerank） |
+| 召回条数 | 10（topK=10 打满） |
+
+> 一个和预期不同的点：24.1 KB 的文档只切成 10 块（不是 62 块）。62 是**解析出的 block 数**，
+> block-aware 分块会把相邻同类 block 合并到约 1600 字符上限，所以"块数 ≪ block 数"是正常的。
+
+**之后扩到整目录**（为三层评测集提供语料）：
+
+```
+.\scripts\ingest-folder.ps1 -Folder "data\help-center\product\产品数据管理" `
+  -KbName "learn-demo" -CollectionName "learn_demo" -SkipIfExists
+```
+
+| 项 | 数值 |
+|---|---|
+| 文档数 | 51 篇（395.6 KB） |
+| 成功 / 跳过 / 失败 | 50 / 1 / 0 |
+| 产出 chunk | 184（加上单文档的 10 条共 194） |
+| 平均分块耗时 | 1.5 s/篇 |
+| 向量 | 194 条，`vector_dims=1024` |
 
 ### 阶段 2：关键词通道（1~2 天）
 
 | 项 | 内容 |
 |---|---|
 | 目标 | 拿到「只用关键词」的基线，并与向量通道对比 |
-| 前置 | **B3**（IK 插件） |
+| 前置 | **B3**（IK 插件）；拿不到 IK 时先用 `analyzer: standard` 跑，见下 |
 | 配置 | `rag.keyword.type: es` + `rag.search.channels.keyword.enabled: true`（**必须成对改**，只改一个启动会 fail-fast 报错） |
 | 实验 | A（仅 vector）vs B（仅 keyword）vs C（两者都开，RRF 融合） |
 | 验收 | ES 索引 `rag_keyword_store` 生成；同一问题在 A/B/C 下召回的 chunk 集合有差异 |
 | 记录 | 三组的 recall@10 / precision@10 / MRR / 延迟；看 `ChannelAttribution` 日志里各通道贡献 |
 | 代码 | `EsKeywordIndexService`（索引与分词）、`MultiChannelRetrievalEngine`（并行调度）、`FusionPostProcessor`（RRF） |
+
+> **B3 的现实约束**：ES 在 sop-18 上，装 IK 插件需要容器内文件权限，本轮拿不到那台机器的 shell。
+> 折中方案：`rag.keyword.es.analyzer: standard` + `search-analyzer: standard`。中文会被切成单字，
+> BM25 的 tf 统计仍然成立，召回集合和排序都会明显变差——**这本身就是一组对照实验**：
+> 同一套问题下 `standard` vs `ik_smart` 的差异，就是"分词器对关键词通道值多少钱"。
+> 装好 IK 之后把这两行改回去，再跑一遍同 tag 的评测即可对比。
 
 ### 阶段 3：Rerank 的增益（1 天）
 
@@ -149,6 +215,23 @@ All Embedding model candidates failed: siliconflow API密钥缺失
 | 验收 | nDCG@10 / MRR 有明显变化；能解释 RRF 与 Rerank 各自解决什么问题 |
 | 记录 | 四项指标 + 延迟增量（rerank 是有成本的） |
 | 代码 | `RerankPostProcessor`、`ChatTierConfigValidator`（启动期配置校验，fail-fast 的典型） |
+
+**261202 已跑出第一份 rerank 对照**（语料：learn_demo 51 篇 / 194 chunk，只有向量通道，关键词通道未开）：
+
+| 指标 | rerank 开 | rerank 关 | 变化 |
+|---|---|---|---|
+| doc_recall@10 | 1.000 | 1.000 | 0（召回池本来就够，rerank 不改召回） |
+| doc_precision@10 | 0.279 | 0.159 | **+0.120** |
+| chunk_precision@10 | 0.496 | 0.436 | +0.060 |
+| MRR | 0.918 | 0.851 | **+0.067** |
+| nDCG@10 | 0.895 | 0.874 | +0.021 |
+| p50 延迟 | 1918 ms | 1652 ms | **+266 ms** |
+| p95 延迟 | 2790 ms | 2435 ms | +355 ms |
+
+> 读法：rerank 不动召回（recall 一样），只重排前 20 条里的顺序，所以**收益体现在 MRR / precision 上，
+> 代价是每条请求多 ~270 ms**。日志里能直接看到这一步：`送入 Rerank: 20 个` → `输出: 10 个`。
+
+> 切换方式：`java -jar ... --rag.rerank.enabled=false` 即可覆盖配置，不用改文件、不用重新打包。
 
 ### 阶段 4：知识图谱（2~3 天）
 
@@ -239,6 +322,29 @@ GET /api/ragent/rag/eval?question=研发物料类型是什么
 | P95 延迟 | 工程代价 |
 | 通道贡献 | `ChannelAttribution` 日志：融合后每条证据来自哪个通道 |
 
+### 第一份基线（261202，learn_demo 51 篇 / 194 chunk / 向量通道 + rerank）
+
+```
+python scripts/eval_retrieval.py --tag A-vector-rerank-on
+```
+
+| 指标 | 数值 | 怎么读 |
+|---|---|---|
+| doc_recall@10 | 1.000 | 25 条正样本全部命中，**这一层已经没有提升空间，说明语料小、问题也太"贴脸"** |
+| doc_precision@10 | 0.279 | top-10 文档里只有 28% 是参考文档，大量近邻文档混进来 |
+| chunk_precision@10 | 0.496 | top-10 chunk 里约一半属于参考文档 |
+| MRR | 0.918 | 参考文档基本都排第 1 |
+| nDCG@10 | 0.895 | 排序质量已经不错 |
+| **negative_false_positive_rate** | **1.000** | **5 条不该答的问题，全部召回了 10 条 chunk** |
+| p50 / p95 延迟 | 1918 / 2790 ms | 含改写 LLM + 意图 + 向量召回 + RRF + rerank |
+
+> 最值得先修的一条：**负样本零过滤**。现在的链路没有任何相关性阈值，`topK=10` 就是打满 10 条，
+> 所谓"不该答"完全靠 LLM 在生成阶段自觉。这正是本节开头说的"比答得对不对更接近生产"的问题——
+> 下一步应该看 `RecallBudget` / rerank 分数分布，给出一条"低于某分就不进上下文"的阈值。
+>
+> 评测集本身也要加难：recall=1.0 说明这 25 条正样本对当前语料太容易，等阶段 2 开关键词通道、
+> 阶段 3 调 fusion 参数时，需要更难的近义/跨章节问法才能区分出差异。
+
 ---
 
 ## 七、配置开关速查
@@ -246,10 +352,12 @@ GET /api/ragent/rag/eval?question=研发物料类型是什么
 | 开关 | 当前值 | 阶段 | 备注 |
 |---|---|---|---|
 | `rag.vector.type` | `pg` | — | pgvector，不需要 Milvus |
+| `rag.default.dimension` | `1024` | 全部 | **与 `ai.embedding` 默认模型输出维度强绑定**，改了必须迁移向量列 |
 | `rag.search.channels.vector.enabled` | `true` | 0-6 | |
 | `rag.keyword.type` | `none` | 2 | 改 `es` |
 | `rag.search.channels.keyword.enabled` | `false` | 2 | 必须与上行成对改 |
-| `rag.rerank.enabled` | `true` | 3 | 切换做 C/D 对比 |
+| `rag.keyword.es.analyzer` | `ik_max_word` | 2 | 无 IK 时临时改 `standard`（见 B3） |
+| `rag.rerank.enabled` | `true` | 3 | 切换做 C/D 对比；命令行 `--rag.rerank.enabled=false` 可覆盖 |
 | `rag.graph.type` | `none` | 4 | 改 `lightrag` |
 | `rag.search.channels.graph.enabled` | `false` | 4 | 必须与上行成对改 |
 | `rag.search.fusion.strategy` | `rrf` | 3 | |
@@ -266,20 +374,38 @@ GET /api/ragent/rag/eval?question=研发物料类型是什么
 
 ## 八、工具
 
-`scripts/ingest-one-doc.ps1`：单文档入库（登录 → 建库/复用 → 上传 → 触发分块 → 轮询状态 → 检索自检）。
+| 脚本 | 用途 |
+|---|---|
+| `scripts/ingest-one-doc.ps1` | 单文档入库（登录 → 建库/复用 → 上传 → 触发分块 → 轮询状态 → 检索自检），逐步打印中间状态 |
+| `scripts/ingest-folder.ps1` | 整目录批量入库（登录/建库只做一次，逐篇记录 chunk 数与耗时，失败不中断，产出 CSV 明细） |
+| `scripts/eval_retrieval.py` | 检索评测：读 `evals/cases.json`，逐条打 `/rag/eval`，算 recall/precision/MRR/nDCG/延迟，结果落 `evals/runs/*.json` |
 
 ```powershell
+# 单文档（带全过程打印，适合第一次跑）
 .\scripts\ingest-one-doc.ps1 `
   -FilePath "data\help-center\product\产品数据管理\研发物料.md" `
   -KbName "learn-demo" `
   -CollectionName "learn_demo"
+
+# 整目录
+.\scripts\ingest-folder.ps1 -Folder "data\help-center\product\产品数据管理" `
+  -KbName "learn-demo" -CollectionName "learn_demo" -SkipIfExists
+
+# 评测
+python scripts/eval_retrieval.py --tag baseline-A
+python scripts/eval_retrieval.py --layer negative      # 只跑负样本层
 ```
+
+评测集 `evals/cases.json` 分三层，共 30 条：`single-doc` 15 条（答案只落在一篇文档里）、
+`cross-doc` 10 条（要两篇文档串联）、`negative` 5 条（语料里没有答案）。
 
 注意事项（都是踩过的坑）：
 - **脚本文件必须 UTF-8 with BOM**，否则 Windows PowerShell 5.1 按 ANSI 解析，中文导致语法错误
 - **命令行参数用 ASCII**，中文经命令行传参会因控制台代码页被破坏（会建出乱码库名）
 - 建库查找按 `collectionName` 而非名称，更稳定
 - 上传必须带 `processMode=chunk`（缺了报"处理模式不能为空"）
+- 改完 `application.yaml` 要重新 `mvn -pl bootstrap -am package`；只切单个开关时用
+  `java -jar ... --rag.rerank.enabled=false` 覆盖，省一次打包
 
 ---
 

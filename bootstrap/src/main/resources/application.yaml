@@ -54,7 +54,7 @@ rag:
     kb-bucket: ragent-sources        # 全局知识库桶（私有），所有知识库文档按 collectionName 目录隔离；OSS 桶名全局唯一，生产需按部署覆盖
     asset-bucket: ragent-assets # 多模态资产桶（公共读），PDF 抽出的图片等供浏览器匿名直连预览
     s3:
-      endpoint: http://localhost:9002
+      endpoint: http://sop-18:9002   # 后端跑在开发机上，MinIO 在中间件机 sop-18；写成 localhost 会让 storageInitializer 启动即失败
       access-key: rustfsadmin
       secret-key: rustfsadmin
       region: us-east-1
@@ -83,11 +83,11 @@ rag:
     lightrag:
       base-url: http://sop-18:9621
       query-mode: hybrid
-    embedding-model: qwen-emb-8b  # 与 LightRAG 的 SiliconFlow Qwen3-Embedding-8B 配置一致
+    embedding-model: text-embedding-v3  # 与 rag.default.dimension(1024) 对齐；阶段 4 部署 LightRAG 时其 EMBEDDING_DIM 也要设成 1024
 
   default:
     collection-name: rag_default_store
-    dimension: 1536
+    dimension: 1024          # 与 ai.embedding 默认模型 text-embedding-v3 的输出维度一致；改这里等于换向量空间，必须重建向量列
     metric-type: COSINE
     sse-timeout-ms: 300000  # SSE 全局超时（毫秒），默认 5 分钟
 
@@ -195,6 +195,7 @@ ai:
       api-key: sk-ws-H.ERPLLRY.haax.MEMCIDtkHMWQSM8c0b30gm1z6-qvf7yBFUDimgQkJyiSXvrGAh9gL30EWvf1q9k-Vt3SQTSCAAEn1F3D7E7Wp8WsdqCV
       endpoints:
         chat: /compatible-mode/v1/chat/completions
+        embedding: /compatible-mode/v1/embeddings
         rerank: /api/v1/services/rerank/text-rerank/text-rerank
     aihubmix:
       url: https://aihubmix.com
@@ -254,18 +255,30 @@ ai:
         timeout-ms: 120000
 
   embedding:
-    default-model: qwen-emb-8b
+    # B5 处置（2026-12-02）：SiliconFlow 无 key；百炼 text-embedding-v4 免费额度已耗尽；
+    # bge-m3 在本账号不可用。实测可用的只有百炼 text-embedding-v3（默认 1024 维，单条上限 8192 token）。
+    # text-embedding-v2 虽然能出 1536 维、免改库表，但单条上限只有 2048 token：当时库里遗留分块 p95 5425 字符、
+    # 最大 7360 字符，约三分之一会直接报错；新分块虽然切到 1600 字符以内能过，但 PDF/Word 走的 MinerU 单块可能更长。
+    # 换来的是向量空间从 1536 降到 1024：t_knowledge_vector.embedding 已同步迁移为 vector(1024)，
+    # 历史 105 条 1536 维向量作废。若日后拿到 SiliconFlow key 想换回 Qwen3-Embedding-8B：
+    # 改回 rag.default.dimension=1536 + 重建向量列 + 全部重新向量化，并恢复下面的 qwen-emb-8b 候选。
+    default-model: text-embedding-v3
     candidates:
-      - id: qwen-emb-8b
-        provider: siliconflow
-        model: Qwen/Qwen3-Embedding-8B
+      - id: text-embedding-v3
+        provider: bailian
+        model: text-embedding-v3
         dimension: ${rag.default.dimension}
         priority: 1
-      - id: bge-m3
-        provider: bailian
-        model: BAAI/bge-m3
-        dimension: ${rag.default.dimension}
-        priority: 2
+#      - id: qwen-emb-8b            # 需要 SILICONFLOW_API_KEY，且维度必须与 rag.default.dimension 一致（1536）
+#        provider: siliconflow
+#        model: Qwen/Qwen3-Embedding-8B
+#        dimension: 1536
+#        priority: 2
+#      - id: bge-m3                 # 本账号 model_not_found，百炼不提供该模型
+#        provider: bailian
+#        model: BAAI/bge-m3
+#        dimension: ${rag.default.dimension}
+#        priority: 3
   rerank:
     default-model: qwen3-rerank
     candidates:

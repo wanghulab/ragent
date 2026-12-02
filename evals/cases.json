@@ -1,0 +1,228 @@
+{
+  "meta": {
+    "name": "产品数据管理-研发物料基线",
+    "corpus": "data/help-center/product/产品数据管理",
+    "topK": 10,
+    "description": "阶段 1 基线评测集。reference 用文件名去扩展名，与后端 chunkId→docId→doc_name 剥后缀的链路对齐。三层结构：single-doc 考察精确召回；cross-doc 需要跨文档串联；negative 考察「该不该答」。",
+    "layers": {
+      "single-doc": "答案只落在一篇文档里",
+      "cross-doc": "答案需要两篇及以上文档串联",
+      "negative": "语料里没有答案，理想行为是不召回"
+    },
+    "notes": "intentL2 留空表示本批不比 Top-1 意图准确率；等意图树导入后再补。"
+  },
+  "cases": [
+    {
+      "id": "S-01",
+      "layer": "single-doc",
+      "question": "研发物料类型是什么，能用来做什么？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-02",
+      "layer": "single-doc",
+      "question": "更新研发物料状态时，如果生命周期模板跃迁关系上没有定义交易类型会怎样？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-03",
+      "layer": "single-doc",
+      "question": "研发物料的编码是怎么生成的？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-04",
+      "layer": "single-doc",
+      "question": "研发物料的版本号按什么规则生成，修订后版本号怎么变？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-05",
+      "layer": "single-doc",
+      "question": "研发物料的生命周期模板从哪里带出，可以手工修改吗？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-06",
+      "layer": "single-doc",
+      "question": "研发物料的编辑状态字段有哪些取值，锁定之后其他人还能编辑吗？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-07",
+      "layer": "single-doc",
+      "question": "研发物料的替代料页签里，用量和替代次序分别是什么含义？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-08",
+      "layer": "single-doc",
+      "question": "规格文档页签支持关联哪些文档，属性是怎么带出的？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-09",
+      "layer": "single-doc",
+      "question": "何处使用-EBOM 的物料反查页签显示的是什么数据？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-10",
+      "layer": "single-doc",
+      "question": "研发物料怎么同步到 ERP，自动同步需要在哪里配置？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-11",
+      "layer": "single-doc",
+      "question": "删除研发物料时可以只删除选中的那个版本吗？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-12",
+      "layer": "single-doc",
+      "question": "新增研发物料需要具备哪些权限？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-13",
+      "layer": "single-doc",
+      "question": "查重规则设置为不允许创建时，保存研发物料会发生什么？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-14",
+      "layer": "single-doc",
+      "question": "研发物料的单件重量、重量单位、型号、图号这些字段是怎么取数的？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+    {
+      "id": "S-15",
+      "layer": "single-doc",
+      "question": "研发物料的失效日期是手动填还是系统自动写入，在什么时候写入？",
+      "referenceDocIds": ["研发物料"],
+      "intentL2": null
+    },
+
+    {
+      "id": "X-01",
+      "layer": "cross-doc",
+      "question": "研发物料类型上的编码方案和生命周期模板，决定了研发物料新增时的哪些默认值？",
+      "referenceDocIds": ["研发物料", "研发物料类型"],
+      "intentL2": null
+    },
+    {
+      "id": "X-02",
+      "layer": "cross-doc",
+      "question": "基础参数配置里启用替代组之后，研发物料的替代料还能手工维护吗，数据从哪来？",
+      "referenceDocIds": ["研发物料", "替代组库"],
+      "intentL2": null
+    },
+    {
+      "id": "X-03",
+      "layer": "cross-doc",
+      "question": "已配置物料归集目录，但保存研发物料后没有自动归集到对应的库和目录，应该检查什么？",
+      "referenceDocIds": ["研发物料", "物料归集目录配置"],
+      "intentL2": null
+    },
+    {
+      "id": "X-04",
+      "layer": "cross-doc",
+      "question": "研发物料作为 BOM 母项时的结构在哪个页签查看，和 BOM 管理里的 BOM 是什么关系？",
+      "referenceDocIds": ["研发物料", "BOM管理"],
+      "intentL2": null
+    },
+    {
+      "id": "X-05",
+      "layer": "cross-doc",
+      "question": "研发物料关联规格文档时，文档参照的查询范围受什么约束？",
+      "referenceDocIds": ["研发物料", "文档"],
+      "intentL2": null
+    },
+    {
+      "id": "X-06",
+      "layer": "cross-doc",
+      "question": "研发物料作为变更对象时，关联变更任务页签的数据是怎么来的？",
+      "referenceDocIds": ["研发物料", "变更任务"],
+      "intentL2": null
+    },
+    {
+      "id": "X-07",
+      "layer": "cross-doc",
+      "question": "生命周期模板应用配置和生命周期状态授权分别在什么地方配置，各自控制什么？",
+      "referenceDocIds": ["研发物料", "研发物料类型"],
+      "intentL2": null
+    },
+    {
+      "id": "X-08",
+      "layer": "cross-doc",
+      "question": "研发物料的工厂代码怎么维护，为什么只能通过导入维护？",
+      "referenceDocIds": ["研发物料", "工厂代码管理"],
+      "intentL2": null
+    },
+    {
+      "id": "X-09",
+      "layer": "cross-doc",
+      "question": "查重规则里的查重属性是如何在新增研发物料时触发提示的？",
+      "referenceDocIds": ["研发物料", "查重规则管理"],
+      "intentL2": null
+    },
+    {
+      "id": "X-10",
+      "layer": "cross-doc",
+      "question": "研发物料关联的文档在发布后怎么进入发放流程？",
+      "referenceDocIds": ["研发物料", "文档发放单"],
+      "intentL2": null
+    },
+
+    {
+      "id": "N-01",
+      "layer": "negative",
+      "question": "员工年假有多少天，怎么申请？",
+      "referenceDocIds": [],
+      "intentL2": null
+    },
+    {
+      "id": "N-02",
+      "layer": "negative",
+      "question": "差旅费报销的住宿标准是多少？",
+      "referenceDocIds": [],
+      "intentL2": null
+    },
+    {
+      "id": "N-03",
+      "layer": "negative",
+      "question": "增值税专用发票怎么抄报税？",
+      "referenceDocIds": [],
+      "intentL2": null
+    },
+    {
+      "id": "N-04",
+      "layer": "negative",
+      "question": "Redis 集群的哨兵模式怎么配置？",
+      "referenceDocIds": [],
+      "intentL2": null
+    },
+    {
+      "id": "N-05",
+      "layer": "negative",
+      "question": "公司的股权激励计划怎么参与？",
+      "referenceDocIds": [],
+      "intentL2": null
+    }
+  ]
+}

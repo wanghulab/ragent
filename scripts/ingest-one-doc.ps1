@@ -58,7 +58,7 @@ if ($existing) {
 else {
     $createBody = @{
         name           = $KbName
-        embeddingModel = 'qwen-emb-8b'
+        embeddingModel = 'text-embedding-v3'
         collectionName = $CollectionName
     } | ConvertTo-Json
     $createResp = Invoke-RestMethod -Uri "$BaseUrl/knowledge-base" -Method Post -Headers $headers -Body $createBody -ContentType 'application/json'
