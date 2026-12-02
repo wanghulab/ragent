@@ -2,6 +2,8 @@
 
 > 分支：`develop`（上游 1.1.x，四模块：framework / infra-ai / bootstrap / mcp-server）
 > 目标：从单文档跑通，到逐层叠加检索能力，每一步都能用数字说清"变好还是变差"。
+>
+> **本文件记"路线与结论"，每次进展的流水记在 [`docs/progress-log.md`](progress-log.md)**（倒序，最新在上）。
 
 ---
 
