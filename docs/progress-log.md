@@ -12,6 +12,45 @@
 
 ---
 
+## 2026-12-03 22:11 状态核对：阶段 2 尚未开始，发现「帮助中心」库 168 chunk 无向量
+
+**做了什么（用户）**
+- 更新协作约定（AGENTS.md：默认只做引导 + 记录）后，要求刷新项目进度文档。
+- 本轮**未执行任何环境操作**：没启动服务、没改开关、没跑阶段 2 任务单。
+
+**做了什么（本轮核对，全部只读）**
+- 按库聚合「文档 / chunk / 向量」计数，对比 12-02 交接时的数字。
+- 查 ES 索引清单、本地端口监听、工作区与配置现状。
+
+**依据**
+- `ssh sop-18 docker exec -i ragent-postgres psql -U postgres -d ragent`：按 `kb_id` 聚合 docs/chunks，另查 `t_knowledge_vector` 与 `t_knowledge_vector_bak1536`。
+- `GET http://sop-18:9200/_cat/indices` → 仅 `sop-analyzer-vector`（4658 条，yellow），**无 `rag_keyword_store`**。
+- `Get-NetTCPConnection -LocalPort 9090 / 5173` → 均未监听。
+- `git status` → 工作区干净（仅 `.claude/skills/` 未跟踪）；`git diff` 为空，说明 MinIO endpoint 修复已随 `fb161896` 提交。
+- 配置现状：`rag.vector.type: pg`、`rag.keyword.type: none`、`rag.graph.type: none`、`rag.default.dimension: 1024`。
+
+**数字**
+
+| 知识库 | collection | 文档 | chunk | 向量 |
+|---|---|---|---|---|
+| learn-demo | learn_demo | 52（51 成功 + 1 失败） | 194 | 194 |
+| 帮助中心 | rag_default_store | 134（13 成功 / 121 pending） | 168 | **0** |
+| 帮助中心 | helpcenter | 1 | 1 | 0 |
+| 工单 | jira | 1 | 0 | 0 |
+
+合计：`success=64`、`pending=123`、`failed=1`；全库 `t_knowledge_chunk=363`、`t_knowledge_vector=194`。
+
+失败的那 1 篇是 `learn_demo` 下的 `研发物料.md`（docId `2127785490550755328`，chunk_count=0），即 B5 修好之前的遗留。
+
+**留下的坑 / 下一步**
+1. **`rag_default_store` 处于「有 chunk 无向量」的半瘫状态**：168 个 chunk 在库，但 1024 维迁移时清空了它的 105 条旧向量（备份在 `t_knowledge_vector_bak1536`）。
+   现象会非常隐蔽——在这个库上做向量检索不会报错，只是静默召回为空。若要用它当对照语料，必须先重新向量化。
+2. 阶段 2 确认**未开始**：ES 无 `rag_keyword_store` 索引，配置仍 `keyword.type: none`。任务单 `docs/tasks/stage-2-keyword.md` 待执行。
+3. 本地前后端均已停止，继续前需重新启动（命令见 `docs/learning-plan.md`）。
+4. `learn_demo` 里那篇 failed 的 `研发物料.md` 是否删除重灌由用户决定；不删会在评测里长期占一个文档计数。
+
+---
+
 ## 2026-12-02 23:05 纠正协作模式：从"替你跑"改成"带你跑"
 
 **做了什么**
