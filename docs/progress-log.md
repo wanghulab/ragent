@@ -12,6 +12,141 @@
 
 ---
 
+## 2026-12-05 11:00 沉淀工程文档：结构化输出四层防御方案
+
+**做了什么（用户）**
+- 把三层框架补全为完整方案（提示词 / 模型侧约束 / 兜底重试 + 观测），要求整理成文档并提交。
+
+**做了什么（AI）**
+- 汇总四轮讨论与代码调研，落成工程参考文档 `docs/llm-structured-output.md`。
+
+**依据**
+文档内容全部基于本仓库实测，关键取证：
+- `stripMarkdownCodeFence` 正则 `^```[\w-]*\s*\n?` 与 `\n?```\s*$`，仅处理首尾围栏
+- 5 个调用点：`DefaultIntentClassifier` / `MultiQuestionRewriteService` / `AmbiguityLLMChecker` / `LLMMcpParameterExtractor` / `JsonResponseParser`
+- `temperature(0.1D)` 已设置（`DefaultIntentClassifier:152`、`MultiQuestionRewriteService:151`）
+- 提示词已有样例但**无反例**；`reason` 为长自由文本，是转义风险源
+- 全仓无 `response_format`；`ChatRequest.enableTools` 无消费方
+
+**数字**：文档 11 节、约 320 行；四层防御 + 观测层；落地优先级 5 项（解析容错 → 提示词加固 → 观测 → response_format → 重试）。
+
+**留下的坑 / 下一步**
+1. 本项目当前处于"第 1 层部分 + 第 2 层无 + 第 3 层最弱 + 第 4 层无 + 观测无"，
+   最薄弱环节是**观测缺失**，不是提示词。
+2. 文档给出反模式清单与上线检查清单，后续任何加固都应先过清单再动手。
+3. 具体实现设计仍在 `docs/tasks/stage-0-json-parse-metrics.md`（状态：暂不实施）。
+
+---
+
+## 2026-12-05 10:35 方案存档：LLM 结构化输出解析失败的观测与加固路线（暂不实施）
+
+**做了什么（用户）**
+- 提出疑问：JSON 解析失败时把错误返回给模型重试是不是最简单。
+- 评审三种方案（`response_format` / tool calling / retry-with-feedback）后决定：**只记录方案，暂不实现**。
+- 本地读代码时在 `MultiQuestionRewriteService:162` 手写了一条批注（未提交）：
+  `//缺少json格式校验，非json格式解析可能会报错，可以增加重试`
+
+**做了什么（AI）**
+- 调研本项目现状，输出三方案取舍与现状结论，落成方案存档文档。
+
+**依据（调研证据）**
+
+| 结论 | 证据 |
+|---|---|
+| 项目完全没用 `response_format` | 全仓搜 `response_format` / `json_object` / `json_schema` 零匹配 |
+| `ChatRequest.enableTools` 是死字段 | 仅 `framework/.../ChatRequest.java:123` 定义，全仓无消费方 |
+| MCP 不是原生 function calling | `LLMMcpParameterExtractor` 用 prompt + JSON 解析抽参，再 `McpClientToolExecutor.execute(Map)` |
+| 解析失败不重试 | `DefaultIntentClassifier` / `JsonResponseParser` 无 retry，直接返回空列表 |
+| 该 TODO 属于用户本地批注 | `git diff` 显示 HEAD 该行为空行，工作区 12/05 10:19 新增 |
+
+**数字**：`stripMarkdownCodeFence` 共 **5 个调用点**，全部是"让 LLM 出结构化数据再喂给代码"的场景：
+意图分类、多问题改写、歧义判断、MCP 抽参、摄取 JSON 解析。
+
+**留下的坑 / 下一步**
+1. 方案存档在 `docs/tasks/stage-0-json-parse-metrics.md`，含可直接照抄的计数器代码与 2 处埋点位置，
+   但**状态标记为"暂不实施"**，并列了 4 条重新启用的触发条件。
+2. 核心判断：**没有失败率数字之前，任何加固都是盲投**。加重试 = 用延迟和钱换格式。
+3. 风险已知但接受：解析失败当前是**静默降级**（返回空列表继续跑），只留一条 warn 日志。
+   若阶段 0 出现"意图没命中""改写没生效"，第一件事是回头翻这条 warn。
+4. 工作区遗留：`MultiQuestionRewriteService.java` 有用户本地批注未提交（1 行注释），
+   是否保留/提交由用户决定；它不影响编译。
+
+---
+
+## 2026-12-03 23:05 阶段 0 起跑：单篇文档入库成功，chunks == vectors == 10
+
+**做了什么（用户）**
+- 重建修复后，在管理后台对 `研发物料.md` 点「分块」重新触发（**未重新上传**），一次成功。
+
+**做了什么（AI，属"启动前后端"授权范围）**
+- 会话中断后重启后端与前端，并核对入库结果与分块明细。
+
+**依据**
+```
+t_knowledge_document : 2128500848630845440 | 研发物料.md | status=success | chunk_count=10
+t_knowledge_base     : 阶段0 | collection=step0
+t_knowledge_chunk    : 10        t_knowledge_vector : 10        → chunks == vectors ✅
+```
+
+**数字**
+
+| 项 | 值 |
+|---|---|
+| 文档 / chunk / 向量 | 1 / 10 / 10 |
+| chunk 字符数 | 均值 **942**，最小 566，最大 **1600**，合计 9423 |
+| 原始文档 | 9449 字符（渲染后 9423） |
+| 分块参数 | 默认 `maxChars=1024 / overlap=128 / toleranceFactor=3` |
+
+逐块字符数：`598, 1023, 1600, 744, 834, 941, 566, 1126, 936, 1055`
+
+关键观察：**最大块 1600 字符 > maxChars(1024)**，但 < `toleranceChars = 1024×3 = 3072`。
+这正是 `toleranceFactor` 的作用——宁可超目标也不切断语义单元。
+
+**留下的坑 / 下一步**
+1. **`outline_path` 全部为 NULL**（10 行 `has_outline` 均为 f）。章节路径没有落库，
+   说明 `ChunkMetadata.outlinePath` 没有传到关系库落点，会影响「按章节定位」与结构化展示。
+   先记录，阶段 2 之后判断是否需要在 sink 侧补写。
+2. 阶段 0 待完成：四个观察问题（含一个文档里没有的问题）+ 逐节点读一条 trace（A1~A5）。
+3. 工作区未提交：`docs/progress-log.md`（改）、`docs/tasks/stage-0-observe.md`、`docs/tasks/stage-0-reset.md`（新增）。
+
+---
+
+## 2026-12-03 22:48 修复：启动方式导致 infra-ai 用旧 jar，embedding 客户端缺失
+
+**做了什么（用户）**
+- 在管理后台自建知识库「阶段0」（collection=`step0`），上传 `研发物料.md`，选「直接分块」，
+  块大小/重叠/容忍倍数按默认 `1024 / 128 / 3`，点分块后文档变 `failed`。
+
+**做了什么（AI，属用户已授权的"启动前后端"范围）**
+- 从日志定位到根因，而非配置问题；重建构件并重启后端。
+
+**依据**
+后端日志原文：
+```
+Embedding provider client missing: provider=bailian, modelId=text-embedding-v3
+com.nageoffer.ai.ragent.framework.exception.RemoteException: All Embedding model candidates failed: unknown
+```
+时间戳对比（关键证据）：
+
+| 项 | 时间 | 是否含 `BailianEmbeddingClient.class` |
+|---|---|---|
+| `infra-ai/.../BailianEmbeddingClient.java`（源码） | 12/03 22:08 | — |
+| `~/.m2/.../infra-ai-0.0.1-SNAPSHOT.jar`（旧） | 12/01 22:39 | **否** |
+| `bootstrap/target/*.jar`（fat jar，旧） | 12/01 22:39 | **否** |
+| 重建后的 `.m2` infra-ai jar | 12/03 22:47 | **是** |
+
+**数字**：失败文档 `docId=2128500848630845440`、`status=failed`、`chunk_count=0`；全库 `chunks=0 / vectors=0`；
+解析阶段本身正常（`解析完成 mime=text/x-web-markdown blocks=62`），说明失败点确实在 embedding。
+
+**留下的坑 / 下一步**
+1. **启动方式决定 classpath**：`.\mvnw.cmd -pl bootstrap spring-boot:run` 用的是 `.m2` 里的
+   `framework` / `infra-ai` jar，**不是源码**。凡改了这两个模块，必须先 `.\mvnw.cmd -DskipTests install`
+   再启动，否则改动静默不生效——报错会伪装成"配置错"或"模型不可用"。
+2. `startChunk` 只拦 `RUNNING` 状态，`failed` 文档**可直接点重新分块，无需重新上传**。
+3. 待用户重新分块验证，预期 `chunks ≈ 10`、`vectors = chunks`。
+
+---
+
 ## 2026-12-03 22:11 状态核对：阶段 2 尚未开始，发现「帮助中心」库 168 chunk 无向量
 
 **做了什么（用户）**
