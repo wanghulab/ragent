@@ -43,7 +43,7 @@
 **做了什么（用户）**
 - 提出疑问：JSON 解析失败时把错误返回给模型重试是不是最简单。
 - 评审三种方案（`response_format` / tool calling / retry-with-feedback）后决定：**只记录方案，暂不实现**。
-- 本地读代码时在 `MultiQuestionRewriteService:162` 手写了一条批注（未提交）：
+- 本地读代码时在 `MultiQuestionRewriteService:162` 手写了一条批注，**后于 12-05 11:05 自行回滚**：
   `//缺少json格式校验，非json格式解析可能会报错，可以增加重试`
 
 **做了什么（AI）**
@@ -57,7 +57,7 @@
 | `ChatRequest.enableTools` 是死字段 | 仅 `framework/.../ChatRequest.java:123` 定义，全仓无消费方 |
 | MCP 不是原生 function calling | `LLMMcpParameterExtractor` 用 prompt + JSON 解析抽参，再 `McpClientToolExecutor.execute(Map)` |
 | 解析失败不重试 | `DefaultIntentClassifier` / `JsonResponseParser` 无 retry，直接返回空列表 |
-| 该 TODO 属于用户本地批注 | `git diff` 显示 HEAD 该行为空行，工作区 12/05 10:19 新增 |
+| 该 TODO 属于用户本地批注 | `git diff` 显示 HEAD 该行为空行，工作区 12/05 10:19 新增；11:05 已回滚 |
 
 **数字**：`stripMarkdownCodeFence` 共 **5 个调用点**，全部是"让 LLM 出结构化数据再喂给代码"的场景：
 意图分类、多问题改写、歧义判断、MCP 抽参、摄取 JSON 解析。
@@ -68,8 +68,8 @@
 2. 核心判断：**没有失败率数字之前，任何加固都是盲投**。加重试 = 用延迟和钱换格式。
 3. 风险已知但接受：解析失败当前是**静默降级**（返回空列表继续跑），只留一条 warn 日志。
    若阶段 0 出现"意图没命中""改写没生效"，第一件事是回头翻这条 warn。
-4. 工作区遗留：`MultiQuestionRewriteService.java` 有用户本地批注未提交（1 行注释），
-   是否保留/提交由用户决定；它不影响编译。
+4. ~~工作区遗留：`MultiQuestionRewriteService.java` 有用户本地批注未提交。~~
+   **已解决**：用户于 12-05 11:05 自行回滚，`git status` 已无该文件改动。
 
 ---
 

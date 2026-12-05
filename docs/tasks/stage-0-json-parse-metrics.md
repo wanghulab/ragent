@@ -319,11 +319,9 @@ Invoke-RestMethod "http://localhost:9090/api/ragent/rag/eval/json-parse-stats" `
 | 解析失败后是否重试 | **不重试** | `DefaultIntentClassifier` / `JsonResponseParser` 无任何 retry 逻辑，直接返回空列表 |
 | 现有防御 | prompt 约束 + `stripMarkdownCodeFence` 清洗 + 兜底返回空 | 见 `LLMResponseCleaner` 的 5 个调用点 |
 
-**用户本地批注**（工作区未提交，非上游代码，`MultiQuestionRewriteService` 第 162 行）：
-
-```java
-//缺少json格式校验，非json格式解析可能会报错，可以增加重试
-```
+**关于一处已回滚的本地批注**：调研期间用户曾在 `MultiQuestionRewriteService` 第 162 行手写
+`//缺少json格式校验，非json格式解析可能会报错，可以增加重试`，**已于 2026-12-05 11:05 自行回滚**，
+未进入任何提交。记录在此仅为说明该结论来源，当前代码中不存在此行。
 
 ## A.3 推荐落地顺序（届时参照）
 
